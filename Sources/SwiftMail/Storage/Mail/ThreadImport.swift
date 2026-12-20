@@ -77,9 +77,10 @@ extension MailPersistenceController {
         let projectionMessages = imported.rows
         let messagesChanged = !staleMessages.isEmpty || imported.changed
 
-        let hydratedAttachmentNames = snapshot.messages.allSatisfy(\.contentHydrated)
-            ? snapshot.attachments.map(\.filename)
-            : decodeJSON([String].self, from: thread.value(forKey: "attachmentNames") as? String) ?? []
+        // The page may mix newly hydrated messages with older cached bodies.
+        let hydratedAttachmentNames = snapshot.messages.flatMap { message in
+            (rows.attachments[message.gmailMessageID] ?? []).compactMap { $0.value(forKey: "filename") as? String }
+        }
         materializeThreadProjection(
             thread,
             messages: projectionMessages,
@@ -119,11 +120,15 @@ extension MailPersistenceController {
                 (messageSnapshot.senderName, "senderName"),
                 (messageSnapshot.senderEmail, "senderEmail"),
                 (encodeRecipients(messageSnapshot.recipients), "recipients"),
-                (encodeJSON(messageSnapshot.calendarInvite), "calendarInvite"),
                 (messageSnapshot.date, "date"),
                 (encodeJSON(messageSnapshot.labels), "labels"),
-                (messageSnapshot.bodyPreview, "bodyPreview"),
             ]
+            if messageSnapshot.contentHydrated || savedMessage.isInserted {
+                if savedMessage.setIfChanged(encodeJSON(messageSnapshot.calendarInvite), forKey: "calendarInvite") {
+                    messagesChanged = true
+                }
+                if savedMessage.setIfChanged(messageSnapshot.bodyPreview, forKey: "bodyPreview") { messagesChanged = true }
+            }
             for (value, key) in fields where savedMessage.setIfChanged(value, forKey: key) {
                 messagesChanged = true
             }
@@ -210,8 +215,9 @@ private struct SyncedPageRows {
         messages = try Self.rows("Message", keyedBy: "gmailMessageID", NSPredicate(
             format: "accountID == %@ AND (threadID IN %@ OR gmailMessageID IN %@)", accountID, threadIDs, messageIDs
         ), in: context)
-        contents = try Self.rows("MessageContent", keyedBy: "gmailMessageID", NSPredicate(
-            format: "accountID == %@ AND gmailMessageID IN %@", accountID, messageIDs
+        let writes = snapshots.flatMap { $0.messages.filter(\.contentHydrated).map(\.gmailMessageID) }
+        contents = writes.isEmpty ? [:] : try Self.rows("MessageContent", keyedBy: "gmailMessageID", NSPredicate(
+            format: "accountID == %@ AND gmailMessageID IN %@", accountID, writes
         ), in: context)
         let attachmentRequest = NSFetchRequest<NSManagedObject>(entityName: "Attachment")
         attachmentRequest.predicate = NSPredicate(

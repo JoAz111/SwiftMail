@@ -20,6 +20,7 @@ protocol NativeGmailSyncService: Sendable {
         includeSpamTrash: Bool
     ) async throws -> GmailRawThreadPage
     func fetchAttachment(messageID: String, attachmentID: String) async throws -> Data
+    func fetchRawMessage(id: String) async throws -> GmailRawMessage
     func fetchRawThread(id: String) async throws -> GmailRawThread
     func fetchRawThreadMetadata(id: String) async throws -> GmailRawThread
     func listRawHistoryPage(startHistoryID: UInt64, pageToken: String?, historyTypes: [String]) async throws -> GmailRawHistoryPage
@@ -27,6 +28,39 @@ protocol NativeGmailSyncService: Sendable {
 }
 
 extension NativeGmailSyncService {
+    func fetchRawMessage(id: String) async throws -> GmailRawMessage { throw AttachmentUnavailable() }
+
+    /// Gmail message IDs identify immutable content. Refresh membership and
+    /// labels first. Fetch only bodies absent from the local revision.
+    func fetchChangedThread(id: String, cached: Set<String>) async throws -> GmailRawThread {
+        guard !cached.isEmpty else { return try await fetchContentThread(id: id) }
+        var thread = try await fetchRawThreadMetadata(id: id)
+        guard thread.id == id, !thread.messages.isEmpty,
+              thread.messages.allSatisfy({ $0.threadId == id && $0.payload != nil }) else {
+            return try await fetchContentThread(id: id)
+        }
+        for index in thread.messages.indices {
+            let header = thread.messages[index]
+            if cached.contains(header.id) { continue }
+            try Task.checkCancellation()
+            do {
+                let message = try await fetchRawMessage(id: header.id)
+                guard message.threadId == id, message.id == header.id else {
+                    throw GmailServiceError.invalidPayload("Message identity changed during sync")
+                }
+                do { thread.messages[index] = try await resolveBody(message) }
+                catch is AttachmentUnavailable { thread.messages[index] = message }
+            } catch GmailServiceError.requestFailed(let failure) where failure.statusCode == 404 {
+                // A concurrent deletion invalidates the membership we just read.
+                // Only a thread-level 404 can retire the whole conversation.
+                return try await fetchContentThread(id: id)
+            } catch is AttachmentUnavailable {
+                return try await fetchContentThread(id: id)
+            }
+        }
+        return thread
+    }
+
     func fetchAttachment(messageID: String, attachmentID: String) async throws -> Data { throw AttachmentUnavailable() }
 
     func resolveBody(_ message: GmailRawMessage) async throws -> GmailRawMessage {
@@ -260,9 +294,11 @@ actor NativeMailSyncEngine {
             batch.removeAll(keepingCapacity: true)
             bytes = 0
         }
-        try await Self.fetchFullSyncThreads(ids: fetchIDs, service: service, beginRead: beginRead,
+        let cached = try persistence.hydratedMessageIDs(accountID: account.id, threadIDs: fetchIDs)
+        try await Self.fetchFullSyncThreads(ids: fetchIDs, service: service, beginRead: beginRead, cached: cached,
             onMissing: { deferred404ThreadIDs.append($0) }) { thread, epoch in
-            let snapshot = try mapper.snapshot(from: thread, accountID: account.id, fetchEpoch: epoch)
+            let snapshot = try mapper.snapshot(from: thread, accountID: account.id, fetchEpoch: epoch,
+                                               contentMode: .reusing(cached[thread.id] ?? []))
             batch.append(snapshot)
             for message in snapshot.messages {
                 bytes += message.bodyHTML.utf8.count + message.sanitizedHTML.utf8.count

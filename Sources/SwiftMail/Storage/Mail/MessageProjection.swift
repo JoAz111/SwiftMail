@@ -5,6 +5,38 @@ import CoreData
 import Foundation
 
 extension MailPersistenceController {
+    /// Dictionary fetches avoid materializing previous HTML during a history pass.
+    func hydratedMessageIDs(accountID: String, threadIDs: [String]) throws -> [String: Set<String>] {
+        guard !threadIDs.isEmpty else { return [:] }
+        let context = projectionContext
+        return try context.performAndWait {
+            let messages = NSFetchRequest<NSDictionary>(entityName: "Message")
+            messages.resultType = .dictionaryResultType
+            messages.propertiesToFetch = ["threadID", "gmailMessageID"]
+            messages.predicate = NSPredicate(format: "accountID == %@ AND threadID IN %@", accountID, threadIDs)
+            let rows = try context.fetch(messages)
+            var result = [String: Set<String>]()
+            let content = NSFetchRequest<NSDictionary>(entityName: "MessageContent")
+            content.resultType = .dictionaryResultType
+            content.propertiesToFetch = ["gmailMessageID"]
+            for start in stride(from: 0, to: rows.count, by: 400) {
+                let batch = rows[start...].prefix(400)
+                let ids = batch.compactMap { $0["gmailMessageID"] as? String }
+                content.predicate = NSPredicate(
+                    format: "accountID == %@ AND gmailMessageID IN %@ AND sourceRevision >= %lld",
+                    accountID, ids, MailHTMLSanitizer.sourceRevision
+                )
+                let hydrated = Set(try context.fetch(content).compactMap { $0["gmailMessageID"] as? String })
+                for row in batch {
+                    guard let thread = row["threadID"] as? String, let id = row["gmailMessageID"] as? String,
+                          hydrated.contains(id) else { continue }
+                    result[thread, default: []].insert(id)
+                }
+            }
+            return result
+        }
+    }
+
     /// Metadata-only pages persist headers without creating MessageContent.
     /// This count-based probe lets the engine lazily hydrate a thread exactly
     /// once when it is about to be shown.

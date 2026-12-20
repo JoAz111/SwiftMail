@@ -14,6 +14,15 @@ enum MailSyncMapperError: Error {
 enum MailSyncContentMode: Equatable, Sendable {
     case full
     case metadata
+    case reusing(Set<String>)
+
+    func needsBody(_ id: String) -> Bool {
+        switch self {
+        case .full: true
+        case .metadata: false
+        case .reusing(let cached): !cached.contains(id)
+        }
+    }
 }
 
 struct MailSyncMapper {
@@ -31,11 +40,10 @@ struct MailSyncMapper {
             let parsed = try parser.parse(rawMessage)
             let sanitizedHTML: String
             let preview: String
-            switch contentMode {
-            case .full:
+            if contentMode.needsBody(rawMessage.id) {
                 sanitizedHTML = MailHTMLSanitizer.sanitize(parsed.html)
                 preview = previewText(from: sanitizedHTML)
-            case .metadata:
+            } else {
                 sanitizedHTML = ""
                 preview = rawMessage.snippet?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -62,7 +70,7 @@ struct MailSyncMapper {
                     bodyText: item.preview.isEmpty ? nil : item.preview,
                     sanitizedHTML: item.sanitizedHTML,
                     calendarInvite: item.parsed.calendarInvite, labels: item.raw.labelsForSync,
-                    contentHydrated: contentMode == .full && item.parsed.bodyAvailable
+                    contentHydrated: contentMode.needsBody(item.raw.id) && item.parsed.bodyAvailable
                 )
             }
         let attachments = mapped.flatMap { item in

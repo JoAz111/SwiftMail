@@ -74,6 +74,7 @@ extension NativeMailSyncEngine {
         maxConcurrent: Int = 4,
         beginRead: @escaping @Sendable () throws -> Int64,
         metadata: Bool = false,
+        cached: [String: Set<String>] = [:],
         onMissing: ((String) -> Void)? = nil,
         consume: (GmailRawThread, Int64) async throws -> Void
     ) async throws {
@@ -84,7 +85,8 @@ extension NativeMailSyncEngine {
             try Task.checkCancellation()
             let epoch = try beginRead()
             do {
-                let thread = try await (metadata ? service.fetchRawThreadMetadata(id: id) : service.fetchContentThread(id: id))
+                let thread = try await (metadata ? service.fetchRawThreadMetadata(id: id)
+                                                 : service.fetchChangedThread(id: id, cached: cached[id] ?? []))
                 guard thread.id == id else { throw GmailServiceError.invalidPayload("Thread mismatch") }
                 return (id, thread, epoch)
             } catch GmailServiceError.requestFailed(let failure)
@@ -134,9 +136,13 @@ extension NativeMailSyncEngine {
         account: Account,
         service: any NativeGmailSyncService
     ) async throws -> MailSyncThreadSnapshot {
+        let cached: Set<String> = account.isMicrosoft ? [] :
+            try persistence.hydratedMessageIDs(accountID: account.id, threadIDs: [id])[id] ?? []
         let fetchEpoch = try persistence.beginSyncRead()
-        let rawThread = try await service.fetchContentThread(id: id)
-        return try mapper.snapshot(from: rawThread, accountID: account.id, fetchEpoch: fetchEpoch)
+        let rawThread = try await service.fetchChangedThread(id: id, cached: cached)
+        guard rawThread.id == id else { throw GmailServiceError.invalidPayload("Thread mismatch") }
+        return try mapper.snapshot(from: rawThread, accountID: account.id, fetchEpoch: fetchEpoch,
+                                   contentMode: .reusing(cached))
     }
 
     private struct Seed {

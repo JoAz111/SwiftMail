@@ -22,7 +22,6 @@ protocol NativeGmailAccountService: NativeGmailSyncService, Sendable {
     func updateVacationSettings(_ settings: VacationSettings) async throws
     func fetchSendAsIdentities() async throws -> [SendAsIdentity]
     func updateSignature(email: String, signatureHTML: String) async throws -> SendAsIdentity
-    func fetchRawMessage(id: String) async throws -> GmailRawMessage
 }
 
 extension GmailService: NativeGmailAccountService {}
@@ -44,7 +43,6 @@ extension NativeGmailAccountService {
     func updateVacationSettings(_ settings: VacationSettings) async throws { throw AttachmentUnavailable() }
     func fetchSendAsIdentities() async throws -> [SendAsIdentity] { throw AttachmentUnavailable() }
     func updateSignature(email: String, signatureHTML: String) async throws -> SendAsIdentity { throw AttachmentUnavailable() }
-    func fetchRawMessage(id: String) async throws -> GmailRawMessage { throw AttachmentUnavailable() }
 }
 
 protocol NativeGmailDraftService: NativeGmailSendService {
