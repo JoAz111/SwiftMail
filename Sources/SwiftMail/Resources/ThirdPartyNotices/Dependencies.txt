@@ -14,3 +14,11 @@ https://github.com/Infomaniak/swift-rich-html-editor
 
 SwiftSoup and thinking-orbs use the MIT license. Their individual copyright
 and license notices accompany this file in SwiftSoup.txt and thinking-orbs.txt.
+
+Provider marks
+
+Google and the Google logo are trademarks of Google LLC.
+https://developers.google.com/identity/branding-guidelines
+
+Microsoft and the Microsoft logo are trademarks of the Microsoft group of companies.
+https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps

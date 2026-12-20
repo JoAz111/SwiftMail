@@ -57,7 +57,7 @@ For Outlook.com or Microsoft 365, follow [Connect Outlook](microsoft-setup.md). 
 1. Follow the [Google setup guide](google-setup.md) to create your own Google Cloud project and OAuth client. A Personal project lets only its creator sign in.
 2. Enable the [Google Calendar API](google-setup.md#connect-calendar) in the same project if you want events.
 3. Paste the client ID at setup or in **Settings → Accounts**. Leave **Include Google Calendar** on to connect both services in one sign-in. Turn it off for mail only.
-4. For faster mail alerts while SwiftMail is running, you can enable **Listen for new mail with IMAP IDLE**. Google requires full mail permission for this option. SwiftMail uses a read-only connection to check for changes. Leave it off for periodic checks with narrower permissions.
+4. For faster mail alerts while SwiftMail is running, you can enable **Instant mail** (IMAP IDLE). Google requires full mail permission for this option. SwiftMail uses a read-only connection to check for changes. Leave it off for periodic checks with narrower permissions.
 
 The [offscreen checks](../engineering/benchmarks.md) use sample data. Live provider sign-in and real delivery timing still need verification on this build.
 

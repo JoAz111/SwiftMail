@@ -211,7 +211,9 @@ struct MailboxAccessSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(account?.email ?? "Add account").mailTypography(17, .semibold)
-            MailboxAccessFields(access: $access, choosingProvider: account == nil).disabled(!loaded || auth.isAuthenticating)
+            MailboxAccessFields(access: $access, choosingProvider: account == nil)
+                .disabled(!loaded || auth.isAuthenticating)
+                .onChange(of: access) { error = nil }
             InlineError(message: error)
             HStack {
                 Spacer()
