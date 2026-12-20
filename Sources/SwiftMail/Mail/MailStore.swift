@@ -177,15 +177,12 @@ final class MailStore {
     let uuid: @Sendable () -> UUID
     let preferences: UserDefaults
     private let reachabilityMonitor: NetworkReachabilityMonitoring
-    /// How long a burst of engine events waits before triggering a single
-    /// coalesced `load(force:)` — a sync pass can emit one event per changed
-    /// thread, and reloading the whole mailbox on each would churn the main
-    /// actor (20 changed threads = 20 full reloads without this).
+    /// Optional delay for synthetic journeys. Live updates run on the next actor turn.
     let reloadDebounce: TimeInterval
     let forwardHTMLPreparer: @Sendable (String) async -> String
-    var reloadTask: Task<Void, Never>?
+    @ObservationIgnored var reloadTask: Task<Void, Never>?
     /// Engine events already carry exact dirty IDs. Accumulate one bounded set
-    /// during the debounce window instead of repeatedly rebuilding page one.
+    /// while a read is in flight instead of repeatedly rebuilding page one.
     @ObservationIgnored var pendingEventThreadIDs = Set<MailThread.ID>()
     @ObservationIgnored var eventReloadRequiresFullPage = false
     var threadCache: [Mailbox.ID: [MailThread]] = [:]
@@ -275,7 +272,7 @@ final class MailStore {
         uuid: @escaping @Sendable () -> UUID = { UUID() },
         preferences: UserDefaults = .standard,
         reachabilityMonitor: NetworkReachabilityMonitoring = NetworkReachabilityMonitor(),
-        reloadDebounce: TimeInterval = 0.25,
+        reloadDebounce: TimeInterval = 0,
         actionRejectionNoticeDuration: TimeInterval = 6,
         threadListRowBuildObserver: (@Sendable () -> Void)? = nil,
         forwardHTMLPreparer: @escaping @Sendable (String) async -> String = { html in

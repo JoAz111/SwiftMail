@@ -224,6 +224,12 @@ actor NativeSyncScheduler {
 
     private func receivedHint(_ id: Account.ID, generation: UUID) {
         guard listeners[id]?.generation == generation else { return }
+        if let job = mail.jobs[id] {
+            // A queued read covers this hint. An active read may have
+            // already passed the change, so retain one trailing read.
+            if job.task != nil { mail.jobs[id]?.catchUp = true }
+            return
+        }
         enqueue(id)
     }
 
@@ -241,7 +247,6 @@ actor NativeSyncScheduler {
     private func drainHints() async {
         defer { if !Task.isCancelled { drain = nil } }
         while !Task.isCancelled && (catchUpAll || !pending.isEmpty) {
-            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
             guard let accountsProvider, let sync, online, !sleeping else { return }
             do {
                 let accounts = try await loadAccounts(accountsProvider)

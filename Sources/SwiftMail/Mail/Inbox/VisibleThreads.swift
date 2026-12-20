@@ -84,7 +84,8 @@ extension MailStore {
     /// doesn't churn on every sync tick.
     func shouldReload(for event: EngineEvent) -> Bool {
         switch event.kind {
-        case .syncCompleted: (event.newCount ?? 0) > 0
+        // Incremental commits already publish the changed thread IDs.
+        case .syncCompleted: event.isFullSync && (event.newCount ?? 0) > 0
         case .emailUpdated, .emailUnsnoozed: true
         case .actionRejected: true
         case .syncStart, .syncProgress, .syncError, .newMail, .reauthRequired,

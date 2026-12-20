@@ -107,7 +107,13 @@ extension MailStore {
         switch event.kind {
         case .emailUpdated, .actionRejected:
             if let threadID = event.threadID {
-                pendingEventThreadIDs.insert(threadID)
+                if !eventReloadRequiresFullPage {
+                    pendingEventThreadIDs.insert(threadID)
+                    if pendingEventThreadIDs.count > Self.threadPageSize * 2 {
+                        pendingEventThreadIDs.removeAll()
+                        eventReloadRequiresFullPage = true
+                    }
+                }
                 canReconcileDirtyThreads = true
             } else {
                 canReconcileDirtyThreads = false
@@ -137,34 +143,40 @@ extension MailStore {
         scheduleDebouncedReload(requiresFullPage: !canReconcileDirtyThreads)
     }
 
-    /// Cancel-and-reschedule: an event arriving while a reload is pending
-    /// just pushes the trigger back, so a burst of events collapses into one
-    /// `load(force:)` after `reloadDebounce` of quiet.
+    /// Keep one read in flight. Later changes join this turn or the next
+    /// one, so a continuous stream can never postpone an existing refresh.
     @MainActor
     func scheduleDebouncedReload(requiresFullPage: Bool = true) {
         eventReloadRequiresFullPage = eventReloadRequiresFullPage || requiresFullPage
-        reloadTask?.cancel()
+        guard reloadTask == nil else { return }
         let debounce = reloadDebounce
         reloadTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(0, debounce) * 1_000_000_000))
-            guard !Task.isCancelled, let self else { return }
-            let dirtyThreadIDs = self.pendingEventThreadIDs
-            let requiresFullPage = self.eventReloadRequiresFullPage
-                || dirtyThreadIDs.isEmpty
-                || dirtyThreadIDs.count > Self.threadPageSize * 2
-            self.pendingEventThreadIDs.removeAll()
-            self.eventReloadRequiresFullPage = false
-
-            if !requiresFullPage,
-               await self.reconcileDirtyThreads(dirtyThreadIDs) {
-                await self.refreshUnreadInboxCount()
-                return
+            if debounce > 0 {
+                do { try await Task.sleep(for: .seconds(debounce)) } catch { return }
             }
-            if self.mailbox != .inbox || self.selectedUserLabelID != nil {
-                await self.refreshUnreadInboxCount()
+            guard let self, !Task.isCancelled else { return }
+            await self.publishMailboxChanges()
+            guard !Task.isCancelled else { return }
+            self.reloadTask = nil
+            if self.eventReloadRequiresFullPage || !self.pendingEventThreadIDs.isEmpty {
+                self.scheduleDebouncedReload(requiresFullPage: false)
             }
-            await self.load(force: true)
         }
+    }
+
+    @MainActor
+    private func publishMailboxChanges() async {
+        let dirty = pendingEventThreadIDs
+        let reload = eventReloadRequiresFullPage || dirty.isEmpty
+        pendingEventThreadIDs.removeAll()
+        eventReloadRequiresFullPage = false
+        if !reload, await reconcileDirtyThreads(dirty) {
+            if !Task.isCancelled { await refreshUnreadInboxCount() }
+            return
+        }
+        guard !Task.isCancelled else { return }
+        if mailbox != .inbox || selectedUserLabelID != nil { await refreshUnreadInboxCount() }
+        if !Task.isCancelled { await load(force: true) }
     }
 
     /// Applies one account-scoped projection delta to every warm bounded window.
