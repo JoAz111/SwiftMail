@@ -1,0 +1,44 @@
+name: Apple silicon build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the toolchain and source limits
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun metal --version || xcodebuild -downloadComponent metalToolchain
+          bash scripts/check-source-limits.sh
+
+      - name: Build and audit the release app
+        run: |
+          swift package --force-resolved-versions resolve
+          CONFIGURATION=release bash scripts/package-app.sh
+          git diff --exit-code -- Package.resolved
+
+      - name: Verify the local app bundle
+        run: |
+          app=.build/SwiftMail.app
+          test "$(lipo -archs "$app/Contents/MacOS/SwiftMail")" = arm64
+          codesign --force --sign - --timestamp=none "$app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/SwiftMail" --verify-release-launch
