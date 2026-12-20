@@ -79,33 +79,30 @@ extension MailPersistenceController {
     func deleteThread(accountID: String, threadID: String) throws {
         try actionMutationQueue.sync {
             let context = newBackgroundContext()
-            var capturedError: Error?
-            context.performAndWait {
-                do {
-                    let messageRequest = NSFetchRequest<NSManagedObject>(entityName: "Message")
-                    messageRequest.predicate = NSPredicate(
-                        format: "accountID == %@ AND threadID == %@", accountID, threadID
-                    )
-                    for message in try context.fetch(messageRequest) {
-                        if let gmailMessageID = message.value(forKey: "gmailMessageID") as? String {
-                            try deleteMessageArtifacts(accountID: accountID, gmailMessageID: gmailMessageID, in: context)
-                        }
-                        context.delete(message)
-                    }
-                    let threadRequest = NSFetchRequest<NSManagedObject>(entityName: "Thread")
-                    threadRequest.predicate = NSPredicate(
-                        format: "accountID == %@ AND threadID == %@", accountID, threadID
-                    )
-                    for thread in try context.fetch(threadRequest) {
-                        context.delete(thread)
-                    }
-                    if context.hasChanges { try context.save() }
-                } catch {
-                    context.rollback()
-                    capturedError = error
-                }
+            try context.performAndWait {
+                try deleteThread(accountID: accountID, threadID: threadID, in: context)
+                if context.hasChanges { try context.save() }
             }
-            if let capturedError { throw capturedError }
+        }
+    }
+
+    func deleteThread(accountID: String, threadID: String, in context: NSManagedObjectContext) throws {
+        let messageRequest = NSFetchRequest<NSManagedObject>(entityName: "Message")
+        messageRequest.predicate = NSPredicate(
+            format: "accountID == %@ AND threadID == %@", accountID, threadID
+        )
+        for message in try context.fetch(messageRequest) {
+            if let gmailMessageID = message.value(forKey: "gmailMessageID") as? String {
+                try deleteMessageArtifacts(accountID: accountID, gmailMessageID: gmailMessageID, in: context)
+            }
+            context.delete(message)
+        }
+        let threadRequest = NSFetchRequest<NSManagedObject>(entityName: "Thread")
+        threadRequest.predicate = NSPredicate(
+            format: "accountID == %@ AND threadID == %@", accountID, threadID
+        )
+        for thread in try context.fetch(threadRequest) {
+            context.delete(thread)
         }
     }
 

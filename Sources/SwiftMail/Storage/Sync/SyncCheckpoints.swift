@@ -7,46 +7,43 @@ extension MailPersistenceController {
     static let pendingNoticePrefix = "pending_inbox_notice:"
 
     func markAccountSynced(accountID: String, historyID: String?, needsFullSync: Bool,
-                           incoming: [String: Int] = [:], folderCursor: (String, String)? = nil) throws {
+                           incoming: [String: Int] = [:]) throws {
         try accountMutationQueue.sync {
             let context = newBackgroundContext()
-            var capturedError: Error?
-            context.performAndWait {
-                do {
-                    let request = NSFetchRequest<NSManagedObject>(entityName: "Account")
-                    request.predicate = NSPredicate(format: "accountID == %@", accountID)
-                    request.fetchLimit = 1
-                    guard let account = try context.fetch(request).first else {
-                        throw MailPersistenceError.accountNotFound(id: accountID)
-                    }
-                    // Every sync pass lands here, usually with the cursor it already has.
-                    account.setIfChanged(historyID, forKey: "historyID")
-                    account.setIfChanged(needsFullSync, forKey: "needsFullSync")
-                    if let (key, link) = folderCursor {
-                        let cursor = try fetchOrInsertMeta(accountID: accountID, key: key, in: context)
-                        cursor.setIfChanged(accountID, forKey: "accountID")
-                        cursor.setIfChanged(key, forKey: "key")
-                        cursor.setIfChanged(link, forKey: "value")
-                    }
-                    // Commit the alert obligation with the cursor, once per thread.
-                    if let historyID {
-                        for id in incoming.keys {
-                            let key = Self.pendingNoticePrefix + id
-                            let notice = try fetchOrInsertMeta(accountID: accountID, key: key, in: context)
-                            notice.setIfChanged(accountID, forKey: "accountID")
-                            notice.setIfChanged(key, forKey: "key")
-                            notice.setIfChanged(historyID, forKey: "value")
-                        }
-                    }
-                    if context.hasChanges {
-                        try context.save()
-                    }
-                } catch {
-                    capturedError = error
-                }
+            try context.performAndWait {
+                try checkpoint(accountID: accountID, historyID: historyID, needsFullSync: needsFullSync,
+                               incoming: incoming, in: context)
+                if context.hasChanges { try context.save() }
             }
-            if let capturedError {
-                throw capturedError
+        }
+    }
+
+    func checkpoint(accountID: String, historyID: String?, needsFullSync: Bool,
+                    incoming: [String: Int], folderCursor: (String, String)? = nil,
+                    in context: NSManagedObjectContext) throws {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "Account")
+        request.predicate = NSPredicate(format: "accountID == %@", accountID)
+        request.fetchLimit = 1
+        guard let account = try context.fetch(request).first else {
+            throw MailPersistenceError.accountNotFound(id: accountID)
+        }
+        // The cursor and any undelivered alerts must survive the same save.
+        account.setIfChanged(historyID, forKey: "historyID")
+        account.setIfChanged(needsFullSync, forKey: "needsFullSync")
+        if let (key, link) = folderCursor {
+            let cursor = try fetchOrInsertMeta(accountID: accountID, key: key, in: context)
+            cursor.setIfChanged(accountID, forKey: "accountID")
+            cursor.setIfChanged(key, forKey: "key")
+            cursor.setIfChanged(link, forKey: "value")
+        }
+        // Commit the alert obligation with the cursor, once per thread.
+        if let historyID {
+            for id in incoming.keys {
+                let key = Self.pendingNoticePrefix + id
+                let notice = try fetchOrInsertMeta(accountID: accountID, key: key, in: context)
+                notice.setIfChanged(accountID, forKey: "accountID")
+                notice.setIfChanged(key, forKey: "key")
+                notice.setIfChanged(historyID, forKey: "value")
             }
         }
     }

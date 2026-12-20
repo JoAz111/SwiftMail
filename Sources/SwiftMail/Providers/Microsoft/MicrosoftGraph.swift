@@ -78,6 +78,12 @@ struct MicrosoftGraph: Sendable {
             try Task.checkCancellation()
             let response = try await transport.send(.init(method: method, url: url, headers: headers, body: data,
                                                           priority: .init(taskPriority: Task.currentPriority)))
+            if (400...499).contains(response.statusCode), response.statusCode != 429,
+               let body = try? JSONSerialization.jsonObject(with: response.body) as? Object,
+               let error = body["error"] as? Object,
+               (error["code"] as? String)?.lowercased() == "syncstatenotfound" {
+                throw ProviderSyncError.expired
+            }
             switch response.statusCode {
             case 200..<300: return response.body
             case 401: continue

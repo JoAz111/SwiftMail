@@ -15,26 +15,20 @@ extension MailPersistenceController {
         guard !snapshots.isEmpty else { return }
         try actionMutationQueue.sync {
             let context = newBackgroundContext()
-            var capturedError: Error?
-            context.performAndWait {
-                do {
-                    try upsertContacts(from: snapshots, in: context)
-                    for (accountID, accountSnapshots) in Dictionary(grouping: snapshots, by: \.accountID) {
-                        var rows = try SyncedPageRows(accountID: accountID, snapshots: accountSnapshots, in: context)
-                        for snapshot in accountSnapshots {
-                            try upsertSyncedThread(snapshot, rows: &rows, in: context)
-                        }
-                    }
-                    if context.hasChanges {
-                        try context.save()
-                    }
-                } catch {
-                    context.rollback()
-                    capturedError = error
-                }
+            try context.performAndWait {
+                try importThreads(snapshots, in: context)
+                if context.hasChanges { try context.save() }
             }
-            if let capturedError {
-                throw capturedError
+        }
+    }
+
+    func importThreads(_ snapshots: [MailSyncThreadSnapshot], in context: NSManagedObjectContext) throws {
+        guard !snapshots.isEmpty else { return }
+        try upsertContacts(from: snapshots, in: context)
+        for (accountID, accountSnapshots) in Dictionary(grouping: snapshots, by: \.accountID) {
+            var rows = try SyncedPageRows(accountID: accountID, snapshots: accountSnapshots, in: context)
+            for snapshot in accountSnapshots {
+                try upsertSyncedThread(snapshot, rows: &rows, in: context)
             }
         }
     }
