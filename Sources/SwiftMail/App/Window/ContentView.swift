@@ -77,6 +77,11 @@ struct ContentView: View {
                 .disabled(obscuresMailSurface)
                 .allowsHitTesting(!obscuresMailSurface)
                 .accessibilityHidden(obscuresMailSurface)
+                .task {
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    WebKitWarmer.shared.prewarm()
+                }
 
                 // Command palette / Zen are cheap native views — created on demand.
                 if ui.overlay == .commandPalette {
@@ -155,10 +160,6 @@ struct ContentView: View {
             applyAppearance()
             installMonitor()
             refreshWindowFullScreenState()
-            Task { @MainActor in
-                await Task.yield()
-                WebKitWarmer.shared.prewarm()
-            }
         }
         .sheet(isPresented: $ui.showOutbox) {
             if let account = auth.activeAccount {
