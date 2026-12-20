@@ -17,14 +17,15 @@ extension NativeSyncScheduler {
                     count -= 1
                 }
                 guard shouldSync(accountID: account.id, targetAccountID: target),
-                      (mailRetryAfter[account.id] ?? .distantPast) <= Date() else { continue }
+                      (mailRetry[account.id]?.due ?? .distantPast) <= Date() else { continue }
                 count += 1
                 group.addTask {
-                    do { try await sync(account) }
-                    catch ProviderSyncError.throttled(let delay) {
-                        await self.deferMail(account.id, delay: delay)
+                    do {
+                        try await sync(account)
+                        await self.recordRetry(account.id, nil)
                     } catch {
                         try Task.checkCancellation()
+                        await self.recordRetry(account.id, SyncRetry.transient(error))
                         AppLog.sync.error("Account sync failed. Scheduled sync will retry.")
                     }
                 }
@@ -33,7 +34,8 @@ extension NativeSyncScheduler {
         }
     }
 
-    private func deferMail(_ id: String, delay: TimeInterval) {
-        mailRetryAfter[id] = Date().addingTimeInterval(delay)
+    private func recordRetry(_ id: String, _ reason: SyncRetryReason?) {
+        guard let reason else { mailRetry[id] = nil; return }
+        mailRetry[id, default: SyncRetry()].postpone(until: reason.deadline)
     }
 }

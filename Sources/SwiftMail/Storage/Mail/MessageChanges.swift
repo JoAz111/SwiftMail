@@ -13,7 +13,7 @@ extension MailPersistenceController {
     func applyHistoryLabelDeltas(
         accountID: String,
         _ deltas: [MailHistoryLabelDelta],
-        fetchEpoch: Int64
+        fetchEpoch: Int64, partial: Bool = false
     ) throws -> MailHistoryApplication {
         guard !deltas.isEmpty else {
             return MailHistoryApplication(changedThreadIDs: [], threadsNeedingFetch: [])
@@ -38,10 +38,21 @@ extension MailPersistenceController {
                 }
                 // A thread with any unappliable delta is refetched whole; applying the rest first
                 // would leave it half-updated if that fetch then fails.
-                let needsFetch = Set(deltas.filter { delta in
+                var needsFetch = Set(deltas.filter { delta in
                     threads[delta.threadID] == nil
                         || decodeJSON([String].self, from: messages[delta.messageID]?.value(forKey: "labels") as? String) == nil
                 }.map(\.threadID))
+
+                // A page is a prefix of history, not confirmation of an action
+                // accepted before the HTTP request. Verify those threads directly.
+                if partial {
+                    let actions = NSFetchRequest<NSManagedObject>(entityName: "UserAction")
+                    actions.predicate = NSPredicate(
+                        format: "accountID == %@ AND targetID IN %@ AND awaitingSyncEcho == YES",
+                        accountID, threadIDs
+                    )
+                    needsFetch.formUnion(try context.fetch(actions).compactMap { $0.value(forKey: "targetID") as? String })
+                }
 
                 var newestApplied: [String: UInt64] = [:]
                 for delta in deltas where !needsFetch.contains(delta.threadID) {

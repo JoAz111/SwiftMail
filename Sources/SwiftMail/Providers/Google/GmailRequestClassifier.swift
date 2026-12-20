@@ -54,7 +54,7 @@ enum GmailRequestClassifier {
             return .authFailed
         }
 
-        if response.statusCode == 429 || (500...599).contains(response.statusCode) {
+        if response.googleRateLimited || response.statusCode == 429 || (500...599).contains(response.statusCode) {
             return .retryAfter(retryAfterDate(in: response.headers, now: now))
         }
 
@@ -76,13 +76,13 @@ enum GmailRequestClassifier {
         return "status=\(response.statusCode) headers=[\(headers)] body=<redacted:\(response.body.count) bytes>"
     }
 
-    private static func retryAfterDate(in headers: [String: String], now: Date) -> Date? {
+    static func retryAfterDate(in headers: [String: String], now: Date) -> Date? {
         guard let value = headerValue(named: "Retry-After", in: headers)?.trimmingCharacters(in: .whitespacesAndNewlines),
               !value.isEmpty else {
             return nil
         }
 
-        if let seconds = TimeInterval(value) {
+        if let seconds = TimeInterval(value), seconds.isFinite, seconds >= 0 {
             return now.addingTimeInterval(seconds)
         }
 

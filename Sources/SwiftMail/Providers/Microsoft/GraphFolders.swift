@@ -52,7 +52,7 @@ extension MicrosoftGraph {
                   ordered[index] == nil, let status = row["status"] as? Int else { throw ScheduleError.invalid }
             if status == 429 || status == 503 {
                 let headers = row["headers"] as? [String: String] ?? [:]
-                throw ProviderSyncError.throttled(GmailHTTPResponse(statusCode: status, headers: headers, body: Data()).retryDelay)
+                throw ProviderSyncError.throttled(GmailHTTPResponse(statusCode: status, headers: headers, body: Data()).retryAfter)
             }
             guard status == 200, let value = row["body"] as? Object else { throw ScheduleError.unavailable }
             ordered[index] = value

@@ -248,9 +248,10 @@ struct GoogleCalendarClient: CalendarRemote {
             switch response.statusCode {
             case 200..<300: return response.body
             case 401: continue
+            case 403 where response.googleRateLimited: throw ProviderSyncError.throttled(response.retryAfter)
             case 403: throw ScheduleError.forbidden
             case 410 where query["syncToken"] != nil: throw ProviderSyncError.expired
-            case 429, 503: throw ProviderSyncError.throttled(response.retryDelay)
+            case 429, 500...599: throw ProviderSyncError.throttled(response.retryAfter)
             case 404 where method == "GET": throw ProviderSyncError.missing
             case 404, 409, 410, 412: throw ScheduleError.stale
             case 400: throw ScheduleError.invalid

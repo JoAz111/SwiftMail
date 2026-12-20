@@ -29,8 +29,7 @@ extension MicrosoftGraph: NativeGmailActionService, NativeGmailSendService {
 
     private func asMailAction(_ work: () async throws -> Void) async throws {
         do { try await work() }
-        catch ProviderSyncError.throttled(let delay) {
-            let date = Date().addingTimeInterval(delay)
+        catch ProviderSyncError.throttled(let date) {
             throw GmailServiceError.requestFailed(.init(outcome: .retryAfter(date), statusCode: 429,
                                                         summary: "Outlook requested a retry"))
         } catch is URLError {

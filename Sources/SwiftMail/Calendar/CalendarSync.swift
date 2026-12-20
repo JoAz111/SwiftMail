@@ -99,18 +99,6 @@ struct ScheduleEdit: Codable, Sendable, Identifiable {
     }
 }
 
-enum ProviderSyncError: Error {
-    case expired, missing
-    case throttled(TimeInterval)
-}
-
-extension GmailHTTPResponse {
-    var retryDelay: TimeInterval {
-        let value = headers.first { $0.key.lowercased() == "retry-after" }?.value
-        return max(1, value.flatMap(Double.init) ?? 60)
-    }
-}
-
 extension Notification.Name {
     static let calendarSnapshotChanged = Notification.Name("SwiftMail.calendarSnapshotChanged")
 }

@@ -34,7 +34,7 @@ actor NativeSyncScheduler {
     private var idle: GmailIdle?
     private var listeners: [Account.ID: (generation: UUID, task: Task<Void, Never>)] = [:]
     var calendarJobs = CalendarJobs()
-    var mailRetryAfter = [String: Date]()
+    var mailRetry = [String: SyncRetry]()
     private var online = true
     private var sleeping = false
     private var pending: Set<Account.ID> = []
@@ -119,7 +119,7 @@ actor NativeSyncScheduler {
     /// pass. Awaiting `currentRun` there would make the task await itself.
     func pauseFromCurrentRun(accountID: Account.ID) {
         cancelCalendar(accountID)
-        mailRetryAfter[accountID] = nil
+        mailRetry[accountID] = nil
         pausedAccountIDs.insert(accountID)
         invalidateListener(accountID)
     }
@@ -330,7 +330,7 @@ actor NativeSyncScheduler {
     func stop() {
         cancelCalendars()
         calendarJobs = CalendarJobs()
-        mailRetryAfter.removeAll()
+        mailRetry.removeAll()
         cancelListeners()
         idle = nil
         loopTask?.cancel()

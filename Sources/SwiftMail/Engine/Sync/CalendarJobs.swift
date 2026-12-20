@@ -6,7 +6,7 @@ struct CalendarJobs {
     struct Report: Sendable {
         var disconnected = false
         var error: String?
-        var retry: TimeInterval?
+        var retry: SyncRetryReason?
     }
     typealias Work = @Sendable (String, DateInterval?, Bool) async throws -> Report
     var work: Work?
@@ -15,7 +15,7 @@ struct CalendarJobs {
     var waiting = [String: Bool]()
     var discovery = [String: Date]()
     var next = [String: Date]()
-    var limited = [String: Date]()
+    var limited = [String: SyncRetry]()
     var reports = [String: Report]()
 }
 
@@ -47,7 +47,7 @@ extension NativeSyncScheduler {
 
     func enqueueCalendar(_ id: String, discover: Bool) {
         guard calendarJobs.work != nil, shouldSync(accountID: id, targetAccountID: nil),
-              (calendarJobs.limited[id] ?? .distantPast) <= Date() else { return }
+              (calendarJobs.limited[id]?.due ?? .distantPast) <= Date() else { return }
         calendarJobs.waiting[id] = discover || calendarJobs.waiting[id] == true
         startCalendarWork()
     }
@@ -67,10 +67,8 @@ extension NativeSyncScheduler {
                     report = try await work(id, interval, discover)
                 } catch ScheduleError.disconnected {
                     report.disconnected = true
-                } catch ProviderSyncError.throttled(let seconds) {
-                    report.error = "Calendar refresh paused by the provider."
-                    report.retry = seconds
                 } catch {
+                    report.retry = SyncRetry.transient(error)
                     report.error = (error as? ScheduleError ?? .unavailable).localizedDescription
                 }
                 await self?.calendarCompleted(id, token: token, report: report)
@@ -85,10 +83,11 @@ extension NativeSyncScheduler {
         calendarJobs.reports[id] = report
         calendarJobs.next[id] = Date().addingTimeInterval(calendarJobs.visible == nil ? 300 : 60)
         if let retry = report.retry {
-            let due = Date().addingTimeInterval(retry)
-            calendarJobs.limited[id] = due
-            calendarJobs.next[id] = due
+            calendarJobs.limited[id, default: SyncRetry()].postpone(until: retry.deadline)
+            calendarJobs.next[id] = calendarJobs.limited[id]?.due
             calendarJobs.waiting[id] = nil
+        } else {
+            calendarJobs.limited[id] = nil
         }
         startCalendarWork()
         Task { @MainActor in

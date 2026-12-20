@@ -210,7 +210,8 @@ actor NativeMailSyncEngine {
                 if arrivals.threads.insert(id).inserted { arrivals.ordered.append(id) }
             }
             if !page.changedThreadIDs.isEmpty { announceStart() }
-            let ids = try applyLabelChanges(page, account: account, fetchEpoch: fetchEpoch)
+            let ids = try applyLabelChanges(page, account: account, fetchEpoch: fetchEpoch,
+                                            partial: pageToken != nil || page.nextPageToken != nil)
             let deferred = try await refreshHistory(ids, account: account, service: service, newMail: arrivals.threads)
             missing.append(contentsOf: deferred)
             pageToken = page.nextPageToken
@@ -218,7 +219,8 @@ actor NativeMailSyncEngine {
         try await finishHistory(account, service: service, arrivals: arrivals, cursor: cursor, missing: missing)
     }
 
-    private func applyLabelChanges(_ page: GmailRawHistoryPage, account: Account, fetchEpoch: Int64) throws -> [String] {
+    private func applyLabelChanges(_ page: GmailRawHistoryPage, account: Account,
+                                   fetchEpoch: Int64, partial: Bool) throws -> [String] {
         // A label-only update may use the local thread. A later page may
         // still contain another label change, deletion or new reply.
         var seenOnPage = Set<String>()
@@ -227,7 +229,7 @@ actor NativeMailSyncEngine {
         let applied = try persistence.applyHistoryLabelDeltas(
             accountID: account.id,
             work.labelDeltas,
-            fetchEpoch: fetchEpoch
+            fetchEpoch: fetchEpoch, partial: partial
         )
         for threadID in pageChangedThreadIDs where applied.changedThreadIDs.contains(threadID) {
             emit(EngineEvent(kind: .emailUpdated, accountID: account.id, threadID: threadID, newCount: nil))

@@ -91,7 +91,7 @@ struct MicrosoftGraph: Sendable {
             case 404: throw ProviderSyncError.missing
             case 410: throw ProviderSyncError.expired
             case 409, 412: throw ScheduleError.stale
-            case 429, 503: throw ProviderSyncError.throttled(response.retryDelay)
+            case 429, 503: throw ProviderSyncError.throttled(response.retryAfter)
             case 400..<500: throw ScheduleError.invalid
             default: throw ScheduleError.unavailable
             }

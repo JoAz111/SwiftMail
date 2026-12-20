@@ -235,11 +235,3 @@ actor NativeActionQueue {
         )
     }
 }
-
-func retryDelay(for tryCount: Int, retryAfter: Date?, now: Date) -> Date {
-    if let retryAfter {
-        return retryAfter
-    }
-    let seconds = min(300, max(1, 1 << min(tryCount, 8)))
-    return now.addingTimeInterval(TimeInterval(seconds))
-}
