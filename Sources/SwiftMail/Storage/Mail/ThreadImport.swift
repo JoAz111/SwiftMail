@@ -63,7 +63,7 @@ extension MailPersistenceController {
         thread.setIfChanged(snapshot.historyID, forKey: "historyID")
 
         let snapshotIDs = Set(snapshot.messages.map(\.gmailMessageID))
-        let staleMessages = rows.messages.values.filter {
+        let staleMessages = (rows.byThread[snapshot.threadID] ?? []).filter {
             $0.value(forKey: "threadID") as? String == snapshot.threadID
                 && !snapshotIDs.contains($0.value(forKey: "gmailMessageID") as? String ?? "")
         }
@@ -75,6 +75,7 @@ extension MailPersistenceController {
         }
         let imported = storeMessages(snapshot, rows: &rows, in: context)
         let projectionMessages = imported.rows
+        rows.byThread[snapshot.threadID] = projectionMessages
         let messagesChanged = !staleMessages.isEmpty || imported.changed
 
         // The page may mix newly hydrated messages with older cached bodies.
@@ -86,15 +87,7 @@ extension MailPersistenceController {
             messages: projectionMessages,
             attachmentNames: hydratedAttachmentNames
         )
-        if let fetchEpoch = snapshot.fetchEpoch {
-            try retireEchoedIntents(
-                accountID: snapshot.accountID, threadID: snapshot.threadID, readEpoch: fetchEpoch,
-                in: context
-            )
-        }
-        // Sync never writes the visible labels directly: they are Gmail's confirmed labels with
-        // every unconfirmed intent replayed on top.
-        try recomputePredictedLabels(thread: thread, in: context)
+        applyPredictions(thread: thread, actions: rows.actions[snapshot.threadID] ?? [], readEpoch: snapshot.fetchEpoch)
         if thread.hasChanges || messagesChanged {
             thread.setValue(Date(), forKey: "updatedAt")
         }
@@ -200,9 +193,11 @@ extension MailPersistenceController {
 
 /// One sync page's existing rows, fetched up front so the write loop issues a handful of `IN`
 /// fetches per page instead of one per thread, message, content row, and attachment set.
-private struct SyncedPageRows {
+struct SyncedPageRows {
     var threads: [String: NSManagedObject]
     var messages: [String: NSManagedObject]
+    var byThread: [String: [NSManagedObject]]
+    let actions: [String: [NSManagedObject]]
     var contents: [String: NSManagedObject]
     var attachments: [String: [NSManagedObject]]
 
@@ -215,6 +210,8 @@ private struct SyncedPageRows {
         messages = try Self.rows("Message", keyedBy: "gmailMessageID", NSPredicate(
             format: "accountID == %@ AND (threadID IN %@ OR gmailMessageID IN %@)", accountID, threadIDs, messageIDs
         ), in: context)
+        byThread = Dictionary(grouping: messages.values) { $0.value(forKey: "threadID") as? String ?? "" }
+        actions = try MailPersistenceController.pendingByThread(accountID: accountID, threadIDs: threadIDs, in: context)
         let writes = snapshots.flatMap { $0.messages.filter(\.contentHydrated).map(\.gmailMessageID) }
         contents = writes.isEmpty ? [:] : try Self.rows("MessageContent", keyedBy: "gmailMessageID", NSPredicate(
             format: "accountID == %@ AND gmailMessageID IN %@", accountID, writes

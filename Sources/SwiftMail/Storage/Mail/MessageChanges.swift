@@ -22,20 +22,10 @@ extension MailPersistenceController {
             let context = newBackgroundContext()
             return try context.performAndWait {
                 let threadIDs = Array(Set(deltas.map(\.threadID)))
-                let threadRequest = NSFetchRequest<NSManagedObject>(entityName: "Thread")
-                threadRequest.predicate = NSPredicate(
-                    format: "accountID == %@ AND threadID IN %@", accountID, threadIDs
-                )
-                let threads = try context.fetch(threadRequest).reduce(into: [String: NSManagedObject]()) {
-                    $0[$1.value(forKey: "threadID") as? String ?? ""] = $1
-                }
-                let messageRequest = NSFetchRequest<NSManagedObject>(entityName: "Message")
-                messageRequest.predicate = NSPredicate(
-                    format: "accountID == %@ AND threadID IN %@", accountID, threadIDs
-                )
-                let messages = try context.fetch(messageRequest).reduce(into: [String: NSManagedObject]()) {
-                    $0[$1.value(forKey: "gmailMessageID") as? String ?? ""] = $1
-                }
+                let predicate = NSPredicate(format: "accountID == %@ AND threadID IN %@", accountID, threadIDs)
+                let threads = try SyncedPageRows.rows("Thread", keyedBy: "threadID", predicate, in: context)
+                let messages = try SyncedPageRows.rows("Message", keyedBy: "gmailMessageID", predicate, in: context)
+                let actions = try Self.pendingByThread(accountID: accountID, threadIDs: threadIDs, in: context)
                 // A thread with any unappliable delta is refetched whole; applying the rest first
                 // would leave it half-updated if that fetch then fails.
                 var needsFetch = Set(deltas.filter { delta in
@@ -46,12 +36,9 @@ extension MailPersistenceController {
                 // A page is a prefix of history, not confirmation of an action
                 // accepted before the HTTP request. Verify those threads directly.
                 if partial {
-                    let actions = NSFetchRequest<NSManagedObject>(entityName: "UserAction")
-                    actions.predicate = NSPredicate(
-                        format: "accountID == %@ AND targetID IN %@ AND awaitingSyncEcho == YES",
-                        accountID, threadIDs
-                    )
-                    needsFetch.formUnion(try context.fetch(actions).compactMap { $0.value(forKey: "targetID") as? String })
+                    for (id, rows) in actions where rows.contains(where: { $0.value(forKey: "awaitingSyncEcho") as? Bool == true }) {
+                        needsFetch.insert(id)
+                    }
                 }
 
                 var newestApplied: [String: UInt64] = [:]
@@ -66,15 +53,14 @@ extension MailPersistenceController {
                     newestApplied[delta.threadID] = max(newestApplied[delta.threadID] ?? 0, delta.historyID)
                 }
 
+                let grouped = Dictionary(grouping: messages.values) { $0.value(forKey: "threadID") as? String ?? "" }
                 for (threadID, historyID) in newestApplied {
                     guard let thread = threads[threadID] else { continue }
-                    let union = messages.values
-                        .filter { $0.value(forKey: "threadID") as? String == threadID }
+                    let union = (grouped[threadID] ?? [])
                         .flatMap { decodeJSON([String].self, from: $0.value(forKey: "labels") as? String) ?? [] }
                     thread.setIfChanged(encodeJSON(Array(Set(union)).sorted()), forKey: "confirmedLabels")
                     thread.setIfChanged(String(historyID), forKey: "historyID")
-                    try retireEchoedIntents(accountID: accountID, threadID: threadID, readEpoch: fetchEpoch, in: context)
-                    try recomputePredictedLabels(thread: thread, in: context)
+                    applyPredictions(thread: thread, actions: actions[threadID] ?? [], readEpoch: fetchEpoch)
                     thread.setValue(Date(), forKey: "updatedAt")
                 }
                 if context.hasChanges { try context.save() }

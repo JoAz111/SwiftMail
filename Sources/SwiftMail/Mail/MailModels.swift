@@ -210,6 +210,13 @@ struct EngineEvent: Equatable, Sendable {
     var totalCount: Int? = nil
     /// The mailbox action Gmail refused; set only on `.actionRejected`.
     var rejectedActionKind: NativeActionKind? = nil
+    var changedThreadIDs: [String] = []
+
+    static func updated(_ ids: [String], accountID: String) -> Self {
+        precondition(!ids.isEmpty)
+        return Self(kind: .emailUpdated, accountID: accountID, threadID: ids.count == 1 ? ids[0] : nil,
+                    newCount: nil, changedThreadIDs: ids.count == 1 ? [] : ids)
+    }
 }
 
 /// A downloadable attachment on a message in the opened thread.

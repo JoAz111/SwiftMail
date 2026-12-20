@@ -119,9 +119,8 @@ struct GraphMailJob: Sendable {
         let encoded = String(decoding: try JSONEncoder().encode(cursor), as: UTF8.self)
         let version = UUID().uuidString
         try db.commitGraphPage(page, account: id, version: version, cursor: (key, encoded))
-        for thread in page.rows.map(\.threadID) + page.removed {
-            emit(EngineEvent(kind: .emailUpdated, accountID: id, threadID: thread, newCount: nil))
-        }
+        let changed = page.rows.map(\.threadID) + page.removed
+        if !changed.isEmpty { emit(.updated(changed, accountID: id)) }
         for (thread, count) in page.incoming {
             emit(EngineEvent(kind: .newMail, accountID: id, threadID: thread, newCount: count, noticeVersion: version))
         }

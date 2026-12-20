@@ -265,9 +265,8 @@ actor NativeMailSyncEngine {
             work.labelDeltas,
             fetchEpoch: fetchEpoch, partial: partial
         )
-        for threadID in pageChangedThreadIDs where applied.changedThreadIDs.contains(threadID) {
-            emit(EngineEvent(kind: .emailUpdated, accountID: account.id, threadID: threadID, newCount: nil))
-        }
+        let changed = pageChangedThreadIDs.filter { applied.changedThreadIDs.contains($0) }
+        if !changed.isEmpty { emit(.updated(changed, accountID: account.id)) }
 
         return pageChangedThreadIDs.filter {
             work.threadsToFetch.contains($0) || applied.threadsNeedingFetch.contains($0)
@@ -284,12 +283,9 @@ actor NativeMailSyncEngine {
         func flush() async throws {
             guard !batch.isEmpty else { return }
             try persistence.upsertSyncedThreads(batch)
-            for snapshot in batch {
-                if newMail.contains(snapshot.threadID) {
-                    await intelligenceCoordinator?.enqueueClassification(forNewMail: snapshot)
-                }
-                emit(EngineEvent(kind: .emailUpdated, accountID: account.id,
-                                 threadID: snapshot.threadID, newCount: nil))
+            emit(.updated(batch.map(\.threadID), accountID: account.id))
+            for snapshot in batch where newMail.contains(snapshot.threadID) {
+                await intelligenceCoordinator?.enqueueClassification(forNewMail: snapshot)
             }
             batch.removeAll(keepingCapacity: true)
             bytes = 0

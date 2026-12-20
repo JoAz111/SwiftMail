@@ -159,9 +159,7 @@ extension NativeMailSyncEngine {
         } else {
             try persistence.deleteMetaValue(accountID: account.id, key: Self.historyRepairKey)
         }
-        for id in batch {
-            emit(EngineEvent(kind: .emailUpdated, accountID: account.id, threadID: id, newCount: nil))
-        }
+        if !batch.isEmpty { emit(.updated(batch, accountID: account.id)) }
     }
 
     func fallbackToFullSync(account: Account) async throws {

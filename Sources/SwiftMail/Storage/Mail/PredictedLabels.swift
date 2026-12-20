@@ -48,8 +48,20 @@ extension MailPersistenceController {
     func recomputePredictedLabels(thread: NSManagedObject, in context: NSManagedObjectContext) throws {
         guard let accountID = thread.value(forKey: "accountID") as? String,
               let threadID = thread.value(forKey: "threadID") as? String else { return }
-        let intents = try unconfirmedActions(accountID: accountID, threadID: threadID, in: context)
-            .compactMap(mailboxIntent(from:))
+        let actions = try unconfirmedActions(accountID: accountID, threadID: threadID, in: context)
+        applyPredictions(thread: thread, actions: actions)
+    }
+
+    func applyPredictions(thread: NSManagedObject, actions: [NSManagedObject], readEpoch: Int64? = nil) {
+        // Reads started before a successful write can still return the old state.
+        let intents = actions.compactMap { action -> MailboxLabelIntent? in
+            if let readEpoch, action.value(forKey: "awaitingSyncEcho") as? Bool == true,
+               (action.value(forKey: "acceptedEpoch") as? Int64 ?? 0) < readEpoch {
+                action.setValue(false, forKey: "awaitingSyncEcho")
+            }
+            guard Self.isUnconfirmed(action) else { return nil }
+            return mailboxIntent(from: action)
+        }
         let predicted: Set<String>
         if let confirmed = confirmedMessageLabels(of: thread) {
             predicted = MailboxPredictor.predictedLabels(confirmedMessageLabels: confirmed, intents: intents)
@@ -169,18 +181,25 @@ extension MailPersistenceController {
         threadID: String,
         in context: NSManagedObjectContext
     ) throws -> [NSManagedObject] {
+        try Self.pendingByThread(accountID: accountID, threadIDs: [threadID], in: context)[threadID] ?? []
+    }
+
+    private static func isUnconfirmed(_ action: NSManagedObject) -> Bool {
+        activeActionStatuses.contains(action.value(forKey: "status") as? String ?? "")
+            || action.value(forKey: "awaitingSyncEcho") as? Bool == true
+    }
+
+    static func pendingByThread(
+        accountID: String, threadIDs: [String], in context: NSManagedObjectContext
+    ) throws -> [String: [NSManagedObject]] {
         let request = NSFetchRequest<NSManagedObject>(entityName: "UserAction")
         request.predicate = NSPredicate(
-            format: "accountID == %@ AND targetID == %@ AND (status IN %@ OR awaitingSyncEcho == YES)",
-            accountID,
-            threadID,
-            Self.activeActionStatuses
+            format: "accountID == %@ AND targetID IN %@ AND (status IN %@ OR awaitingSyncEcho == YES)",
+            accountID, threadIDs, activeActionStatuses
         )
-        request.sortDescriptors = Self.intentOrder
-        return try context.fetch(request).filter {
-            Self.activeActionStatuses.contains($0.value(forKey: "status") as? String ?? "")
-                || $0.value(forKey: "awaitingSyncEcho") as? Bool == true
-        }
+        request.sortDescriptors = intentOrder
+        let active = try context.fetch(request).filter(isUnconfirmed)
+        return Dictionary(grouping: active) { $0.value(forKey: "targetID") as? String ?? "" }
     }
 
     private func mailboxIntent(from action: NSManagedObject) -> MailboxLabelIntent? {
@@ -188,20 +207,5 @@ extension MailPersistenceController {
               let payload = decodeJSON(NativeUserActionPayload.self, from: action.value(forKey: "payload") as? String)
         else { return nil }
         return MailboxLabelIntent(kind: kind, payload: payload)
-    }
-
-    /// Ends the echo window for intents Gmail accepted before `readEpoch` began: the snapshot being
-    /// committed was read after Gmail applied them, so it already contains their effect.
-    func retireEchoedIntents(
-        accountID: String,
-        threadID: String,
-        readEpoch: Int64,
-        in context: NSManagedObjectContext
-    ) throws {
-        for action in try unconfirmedActions(accountID: accountID, threadID: threadID, in: context)
-        where action.value(forKey: "awaitingSyncEcho") as? Bool == true
-            && (action.value(forKey: "acceptedEpoch") as? Int64 ?? 0) < readEpoch {
-            action.setValue(false, forKey: "awaitingSyncEcho")
-        }
     }
 }

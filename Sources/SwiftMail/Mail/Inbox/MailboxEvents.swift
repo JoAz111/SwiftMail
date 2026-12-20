@@ -103,44 +103,31 @@ extension MailStore {
 
     @MainActor
     private func reconcileMailbox(for event: EngineEvent) {
-        let canReconcileDirtyThreads: Bool
+        let ids = event.threadID.map { [$0] } ?? event.changedThreadIDs
+        var fullPage = true
         switch event.kind {
         case .emailUpdated, .actionRejected:
-            if let threadID = event.threadID {
-                if !eventReloadRequiresFullPage {
-                    pendingEventThreadIDs.insert(threadID)
-                    if pendingEventThreadIDs.count > Self.threadPageSize * 2 {
-                        pendingEventThreadIDs.removeAll()
-                        eventReloadRequiresFullPage = true
-                    }
+            fullPage = ids.isEmpty
+            if !eventReloadRequiresFullPage {
+                pendingEventThreadIDs.formUnion(ids)
+                if pendingEventThreadIDs.count > Self.threadPageSize * 2 {
+                    pendingEventThreadIDs.removeAll()
+                    fullPage = true
                 }
-                canReconcileDirtyThreads = true
-            } else {
-                canReconcileDirtyThreads = false
             }
         case .syncCompleted:
-            canReconcileDirtyThreads = !pendingEventThreadIDs.isEmpty
-        case .emailUnsnoozed:
-            // Snoozed membership is persisted separately from Gmail labels and
-            // isn't represented in MailThread, so this transition needs the
-            // authoritative mailbox predicates.
-            canReconcileDirtyThreads = false
-        case .syncStart, .syncProgress, .syncError, .newMail, .reauthRequired,
-             .draftDurabilityDegraded, .draftDurabilityRecovered:
-            canReconcileDirtyThreads = false
+            fullPage = pendingEventThreadIDs.isEmpty
+        default:
+            break
         }
-        if event.kind == .emailUpdated,
-           let threadID = event.threadID {
-            if threadID == openedThreadID {
-                // A forced refresh bypasses this cache, but keeps it as the
-                // last known document if the local/remote read is transiently
-                // unavailable.
-                loadMessages(for: threadID, force: true)
-            } else {
-                removeCachedMessages(for: threadID)
+        if event.kind == .emailUpdated {
+            for id in ids where id != openedThreadID { removeCachedMessages(for: id) }
+            // Keep the open document available until the replacement is ready.
+            if let openedThreadID, ids.contains(openedThreadID) {
+                loadMessages(for: openedThreadID, force: true)
             }
         }
-        scheduleDebouncedReload(requiresFullPage: !canReconcileDirtyThreads)
+        scheduleDebouncedReload(requiresFullPage: fullPage)
     }
 
     /// Keep one read in flight. Later changes join this turn or the next
