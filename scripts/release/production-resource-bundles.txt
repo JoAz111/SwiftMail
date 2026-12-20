@@ -1,0 +1,8 @@
+AppAuth_AppAuth.bundle
+AppAuth_AppAuthCore.bundle
+GTMAppAuth_GTMAppAuth.bundle
+GTMSessionFetcher_GTMSessionFetcherCore.bundle
+GTMSessionFetcher_GTMSessionFetcherFull.bundle
+GoogleAPIClientForREST_GoogleAPIClientForRESTCore.bundle
+InfomaniakRichHTMLEditor_InfomaniakRichHTMLEditor.bundle
+SwiftMail_SwiftMail.bundle

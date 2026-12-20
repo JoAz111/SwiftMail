@@ -43,4 +43,4 @@ com.apple.DeveloperTools/
 *.xcarchive
 test-emails/
 test-results/
-macos/PreviewAssets/
+PreviewAssets/

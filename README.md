@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/getting-started.md"><strong>Try SwiftMail</strong></a> ·
-  <a href="docs/benchmarks.md">Speed tests</a> ·
+  <a href="docs/setup/getting-started.md"><strong>Try SwiftMail</strong></a> ·
+  <a href="docs/engineering/benchmarks.md">Speed tests</a> ·
   <a href="#keyboard-shortcuts">Keyboard shortcuts</a>
 </p>
 
@@ -29,7 +29,7 @@ Our goal is a usable inbox in **half a Dock bounce**. SwiftMail loads mail strai
 
 With **10,000 conversations** saved on an Apple M1, SwiftMail drew the inbox and selected a message in **146.5 ms**. Reopening a cached message took **6.8 ms**.
 
-<sub>Median times in offscreen tests with sample mail. These exclude the Dock animation and first visible frame. <a href="docs/benchmarks.md">How we measured</a></sub>
+<sub>Median times in offscreen tests with sample mail. These exclude the Dock animation and first visible frame. <a href="docs/engineering/benchmarks.md">How we measured</a></sub>
 
 ## Fly through your inbox
 
@@ -69,11 +69,11 @@ Press <kbd>⌘</kbd> <kbd>2</kbd> to see work and personal calendars together. D
 
 You’ll need an **Apple silicon Mac running macOS 26 or later** and Xcode. SwiftMail is free and open source. You build it on your Mac.
 
-1. [Build SwiftMail and try the sample inbox](docs/getting-started.md). Explore the app before connecting an account.
-2. [Connect Gmail](docs/google-setup.md) with your own Google Cloud project. Add [Google Calendar](docs/google-setup.md#connect-calendar) whenever you’re ready.
-3. [Connect Outlook or Microsoft 365](docs/microsoft-setup.md) with your Microsoft Entra application ID. Outlook support is experimental.
+1. [Build SwiftMail and try the sample inbox](docs/setup/getting-started.md). Explore the app before connecting an account.
+2. [Connect Gmail](docs/setup/google-setup.md) with your own Google Cloud project. Add [Google Calendar](docs/setup/google-setup.md#connect-calendar) whenever you’re ready.
+3. [Connect Outlook or Microsoft 365](docs/setup/microsoft-setup.md) with your Microsoft Entra application ID. Outlook support is experimental.
 
-Remote images load by default. To choose which messages can load them, turn off **Settings → General → Load remote images**. [More about your mail and privacy](docs/getting-started.md#protect-your-mail).
+Remote images load by default. To choose which messages can load them, turn off **Settings → General → Load remote images**. [More about your mail and privacy](docs/setup/getting-started.md#protect-your-mail).
 
 ## Keyboard shortcuts
 
@@ -91,6 +91,6 @@ Remote images load by default. To choose which messages can load them, turn off 
 
 ---
 
-Created by [JoAz111](https://github.com/JoAz111) · [MIT license](LICENSE) · [Third-party notices](macos/Sources/ZenMailNative/Resources/ThirdPartyNotices/)
+Created by [JoAz111](https://github.com/JoAz111) · [MIT license](LICENSE) · [Third-party notices](Sources/SwiftMail/Resources/ThirdPartyNotices/)
 
-[Mac design](docs/mac-design.md) · [Architecture](docs/ARCHITECTURE.md) · [Background checks](docs/benchmarks.md#background-verification)
+[Mac design](docs/engineering/mac-design.md) · [Architecture](docs/ARCHITECTURE.md) · [Background checks](docs/engineering/benchmarks.md#background-verification)

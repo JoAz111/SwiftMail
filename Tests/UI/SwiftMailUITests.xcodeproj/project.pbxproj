@@ -1,0 +1,438 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		019F5B7A0000000000000001 /* SwiftMailUITestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019F5B7A0000000000000002 /* SwiftMailUITestHost.swift */; };
+		45F913C683DAE2DC047F8981 /* AuthenticationServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F11A202F2140B5C545F015D0 /* AuthenticationServices.framework */; };
+		888BC05F3E2786A479D78BBA /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86B5D548DB1546854FCC89C5 /* WebKit.framework */; };
+		92BD4B38CFA6D82DE2153A45 /* SwiftMailUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0931CD51D57CE7FDE3DD2093 /* SwiftMailUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E016DC665D5CFD742A051830 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DAD4C8A368C59AFB491613E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 918AE6284A195E68DA730BAC;
+			remoteInfo = SwiftMailUITestHost;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		019F5B7A0000000000000002 /* SwiftMailUITestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftMailUITestHost.swift; sourceTree = "<group>"; };
+		0931CD51D57CE7FDE3DD2093 /* SwiftMailUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftMailUITests.swift; sourceTree = "<group>"; };
+		86B5D548DB1546854FCC89C5 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		9B172DEF2862F3C452498FFB /* SwiftMailUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwiftMailUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AEFF8B294F45A28E20DAD00D /* SwiftMailUITestHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwiftMailUITestHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F11A202F2140B5C545F015D0 /* AuthenticationServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AuthenticationServices.framework; path = System/Library/Frameworks/AuthenticationServices.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0610D9B54D0C041ACA70C6F9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				45F913C683DAE2DC047F8981 /* AuthenticationServices.framework in Frameworks */,
+				888BC05F3E2786A479D78BBA /* WebKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0557C5DF92062877E6E27923 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AEFF8B294F45A28E20DAD00D /* SwiftMailUITestHost.app */,
+				9B172DEF2862F3C452498FFB /* SwiftMailUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1F0804EB62CDDA0CF6FC3799 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F11A202F2140B5C545F015D0 /* AuthenticationServices.framework */,
+				86B5D548DB1546854FCC89C5 /* WebKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A725B499CB1DB534918BA25A = {
+			isa = PBXGroup;
+			children = (
+				019F5B7A0000000000000002 /* SwiftMailUITestHost.swift */,
+				0931CD51D57CE7FDE3DD2093 /* SwiftMailUITests.swift */,
+				1F0804EB62CDDA0CF6FC3799 /* Frameworks */,
+				0557C5DF92062877E6E27923 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		918AE6284A195E68DA730BAC /* SwiftMailUITestHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B835FCC83FB3BD7720C784C /* Build configuration list for PBXNativeTarget "SwiftMailUITestHost" */;
+			buildPhases = (
+				A13A39342045522612A1A85D /* Sources */,
+				0610D9B54D0C041ACA70C6F9 /* Frameworks */,
+				019F5C010000000000000001 /* Package production app */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SwiftMailUITestHost;
+			packageProductDependencies = (
+			);
+			productName = SwiftMailUITestHost;
+			productReference = AEFF8B294F45A28E20DAD00D /* SwiftMailUITestHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EEDC98B4FA98B109AFF1B625 /* SwiftMailUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F825B5547B92C467A4727DC8 /* Build configuration list for PBXNativeTarget "SwiftMailUITests" */;
+			buildPhases = (
+				A7F60ABF1193FC08EA795B78 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C9A10A847CDCBC463BFA799 /* PBXTargetDependency */,
+			);
+			name = SwiftMailUITests;
+			packageProductDependencies = (
+			);
+			productName = SwiftMailUITests;
+			productReference = 9B172DEF2862F3C452498FFB /* SwiftMailUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DAD4C8A368C59AFB491613E1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					918AE6284A195E68DA730BAC = {
+						ProvisioningStyle = Manual;
+					};
+					EEDC98B4FA98B109AFF1B625 = {
+						TestTargetID = 918AE6284A195E68DA730BAC;
+					};
+				};
+			};
+			buildConfigurationList = 66EEDDC9DAF63AEC8A3835D5 /* Build configuration list for PBXProject "SwiftMailUITests" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A725B499CB1DB534918BA25A;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0557C5DF92062877E6E27923 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				918AE6284A195E68DA730BAC /* SwiftMailUITestHost */,
+				EEDC98B4FA98B109AFF1B625 /* SwiftMailUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		019F5C010000000000000001 /* Package production app */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Package production app";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/../../scripts/package-ui-test-app.sh\" \"$TARGET_BUILD_DIR/$WRAPPER_NAME\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A13A39342045522612A1A85D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				019F5B7A0000000000000001 /* SwiftMailUITestHost.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A7F60ABF1193FC08EA795B78 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				92BD4B38CFA6D82DE2153A45 /* SwiftMailUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4C9A10A847CDCBC463BFA799 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 918AE6284A195E68DA730BAC /* SwiftMailUITestHost */;
+			targetProxy = E016DC665D5CFD742A051830 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		53225A085A322477A4DFCE77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXECUTABLE_NAME = SwiftMail;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.swiftmail.mac.uitesthost;
+				PRODUCT_NAME = SwiftMailUITestHost;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UI_TEST_PREVIEW";
+			};
+			name = Release;
+		};
+		5B670BB9523B769745CBB34F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		63B3118F66428E15CC188C41 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.swiftmail.mac.uitests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = SwiftMailUITestHost;
+			};
+			name = Debug;
+		};
+		86B415FBCD56473F5F6B9BDA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.swiftmail.mac.uitests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = SwiftMailUITestHost;
+			};
+			name = Release;
+		};
+		A2D499DC2C5053135B00922A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F5D0C3974A8CB5AAC1915B64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXECUTABLE_NAME = SwiftMail;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.swiftmail.mac.uitesthost;
+				PRODUCT_NAME = SwiftMailUITestHost;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UI_TEST_PREVIEW";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		66EEDDC9DAF63AEC8A3835D5 /* Build configuration list for PBXProject "SwiftMailUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B670BB9523B769745CBB34F /* Debug */,
+				A2D499DC2C5053135B00922A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8B835FCC83FB3BD7720C784C /* Build configuration list for PBXNativeTarget "SwiftMailUITestHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F5D0C3974A8CB5AAC1915B64 /* Debug */,
+				53225A085A322477A4DFCE77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F825B5547B92C467A4727DC8 /* Build configuration list for PBXNativeTarget "SwiftMailUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				63B3118F66428E15CC188C41 /* Debug */,
+				86B415FBCD56473F5F6B9BDA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = DAD4C8A368C59AFB491613E1 /* Project object */;
+}
