@@ -201,14 +201,10 @@ enum ReplyBuilder {
         case .forward:
             return ReplyContext(
                 mode: mode, to: [], cc: [],
-                subject: prefixed("Fwd: ", thread.subject),
-                quotedHTML: quote.html,
-                replyToRFCMessageID: nil, threadID: nil,
-                targetMessageID: target?.id,
-                targetSenderName: targetSenderName,
-                targetTimestamp: target?.timestamp,
-                recipientEnvelopeAvailable: target != nil,
-                addressedRecipients: [],
+                subject: prefixed("Fwd: ", thread.subject), quotedHTML: quote.html,
+                replyToRFCMessageID: nil, threadID: nil, targetMessageID: target?.id,
+                targetSenderName: targetSenderName, targetTimestamp: target?.timestamp,
+                recipientEnvelopeAvailable: target != nil, addressedRecipients: [],
                 recipientDisplayNames: recipientDisplayNames
             )
         case .reply, .replyAll:
@@ -216,11 +212,7 @@ enum ReplyBuilder {
                 .filter { $0.kind == "reply-to" }
                 .map(\.email) ?? []
             let authorAddresses = declaredReplyTo.isEmpty ? [senderEmail] : declaredReplyTo
-            let to = replyTo(
-                authorAddresses: authorAddresses,
-                target: target,
-                ownAddresses: ownAddresses
-            )
+            let to = replyTo(authorAddresses: authorAddresses, target: target, ownAddresses: ownAddresses)
             var cc: [String] = []
             if mode == .replyAll, let target {
                 let taken = Set(to.map(normalizedEmail)).union(ownAddresses)

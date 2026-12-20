@@ -3,14 +3,24 @@
 import Foundation
 
 /// The account is bound by the engine, never inferred from the foreground mailbox.
-struct GoogleCalendarClient: Sendable {
+struct GoogleCalendarClient: CalendarRemote {
     let accountID: String
     let transport: any GmailHTTPTransport
     let bearer: @Sendable (Bool) async throws -> String
 
+    private struct Reminder: Decodable {
+        let method: String
+        let minutes: Int
+    }
+    private struct Reminders: Decodable {
+        let useDefault: Bool?
+        let overrides: [Reminder]?
+    }
+
     private struct Page<Item: Decodable>: Decodable {
-        let nextPageToken: String?
+        let nextPageToken, nextSyncToken: String?
         let items: [Item]?
+        let defaultReminders: [Reminder]?
     }
 
     private struct Source: Decodable {
@@ -35,7 +45,7 @@ struct GoogleCalendarClient: Sendable {
     }
 
     private struct Stamp: Decodable {
-        let date, dateTime: String?
+        let date, dateTime, timeZone: String?
         var instant: Date? {
             if let dateTime {
                 return (try? Date(dateTime, strategy: .iso8601))
@@ -55,41 +65,100 @@ struct GoogleCalendarClient: Sendable {
         let id: String
         let status, etag, summary, location, description, recurringEventId, eventType: String?
         let htmlLink, hangoutLink: String?
-        let start, end: Stamp?
+        let start, end, originalStartTime: Stamp?
         let attendees: [Attendee]?
         let organizer: Organizer?
+        let reminders: Reminders?
     }
 
     func events(in source: ScheduleSource, during interval: DateInterval) async throws -> [ScheduleEvent] {
-        guard source.accountID == accountID else { throw ScheduleError.invalid }
-        let items: [Event] = try await pages(["calendars", source.calendarID, "events"], [
-            "timeMin": interval.start.ISO8601Format(), "timeMax": interval.end.ISO8601Format(),
-            "singleEvents": "true", "orderBy": "startTime", "maxResults": "500",
-            "fields": "nextPageToken,items(id,status,etag,summary,location,description,start,end,htmlLink,hangoutLink,recurringEventId,eventType,organizer(self),attendees(email,displayName,self,responseStatus))"
-        ])
+        try await changes(in: source, during: interval, cursor: nil).events
+    }
+
+    func changes(in source: ScheduleSource, during interval: DateInterval,
+                 cursor: String?) async throws -> CalendarBatch {
+        guard source.accountID == accountID, interval.duration > 0 else { throw ScheduleError.invalid }
+        let path = ["calendars", source.calendarID, "events"]
+        var query = [
+            "singleEvents": "true", "showDeleted": "true", "maxResults": "500",
+            "fields": "nextPageToken,nextSyncToken,defaultReminders,items(id,reminders,status,etag,summary,location,description,start,end,htmlLink,hangoutLink,recurringEventId,originalStartTime,eventType,organizer(self),attendees(email,displayName,self,responseStatus))"
+        ]
+        if let cursor {
+            query["syncToken"] = cursor
+        } else {
+            query["timeMin"] = interval.start.ISO8601Format()
+            query["timeMax"] = interval.end.ISO8601Format()
+        }
+        var entries = [String: ScheduleEvent]()
+        var removed = Set<String>()
+        for _ in 0..<40 {
+            let data = try await request("GET", path, query)
+            let page = try JSONDecoder().decode(Page<Event>.self, from: data)
+            for item in page.items ?? [] {
+                if item.status == "cancelled" {
+                    entries[item.id] = nil
+                    removed.insert(item.id)
+                } else {
+                    var event = try map(item, source)
+                    let alerts = item.reminders?.useDefault == true ? page.defaultReminders : item.reminders?.overrides
+                    event.alerts = alerts?.filter { $0.method == "popup" }.map(\.minutes)
+                    removed.remove(item.id)
+                    entries[event.eventID] = event
+                }
+            }
+            guard let next = page.nextPageToken, !next.isEmpty else {
+                return CalendarBatch(events: Array(entries.values), removed: removed,
+                                     cursor: page.nextSyncToken, full: cursor == nil)
+            }
+            guard query["pageToken"] != next else { throw ScheduleError.invalid }
+            query["pageToken"] = next
+        }
+        throw ScheduleError.tooManyEvents
+    }
+
+    private func map(_ item: Event, _ source: ScheduleSource) throws -> ScheduleEvent {
         func link(_ raw: String?) -> URL? {
             guard let raw, let url = URL(string: raw), url.scheme == "https", url.host != nil else { return nil }
             return url
         }
-        return items.compactMap { item in
-            guard item.status != "cancelled", let start = item.start?.instant, let end = item.end?.instant,
-                  end >= start else { return nil }
-            let me = item.attendees?.first { $0.`self` == true }
-            return ScheduleEvent(
-                source: source, eventID: item.id, etag: item.etag, title: item.summary ?? "",
-                start: start, end: max(end, start.addingTimeInterval(60)), allDay: item.start?.date != nil,
-                recurring: item.recurringEventId != nil,
-                editable: source.writable && item.etag != nil && item.organizer?.`self` == true
-                    && (item.eventType ?? "default") == "default",
-                location: item.location ?? "", notes: item.description ?? "",
-                guests: item.attendees?.compactMap { attendee in
-                    guard let email = attendee.email, !email.isEmpty else { return nil }
-                    let name = attendee.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
-                    return ScheduleEvent.Guest(email: email, name: name?.isEmpty == false ? name : nil)
-                } ?? [],
-                meeting: link(item.hangoutLink), link: link(item.htmlLink),
-                ownEmail: item.organizer?.`self` == true ? nil : me?.email, response: me?.responseStatus
-            )
+        guard let start = item.start?.instant, let end = item.end?.instant,
+              end >= start else { throw ScheduleError.invalid }
+        let me = item.attendees?.first { $0.`self` == true }
+        return ScheduleEvent(
+            source: source, eventID: item.id, etag: item.etag, title: item.summary ?? "",
+            start: start, end: max(end, start.addingTimeInterval(60)), allDay: item.start?.date != nil,
+            recurring: item.recurringEventId != nil,
+            editable: source.writable && item.etag != nil && item.organizer?.`self` == true
+                && (item.eventType ?? "default") == "default",
+            location: item.location ?? "", notes: item.description ?? "",
+            guests: item.attendees?.compactMap { attendee in
+                guard let email = attendee.email, !email.isEmpty else { return nil }
+                let name = attendee.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                return ScheduleEvent.Guest(email: email, name: name?.isEmpty == false ? name : nil)
+            } ?? [],
+            meeting: link(item.hangoutLink), link: link(item.htmlLink),
+            ownEmail: item.organizer?.`self` == true ? nil : me?.email, response: me?.responseStatus,
+            seriesID: item.recurringEventId, originalStart: item.originalStartTime?.instant,
+            timeZone: item.start?.timeZone
+        )
+    }
+
+    func reconcile(_ edit: ScheduleEdit) async throws -> Bool {
+        let source = edit.change.source
+        guard source.accountID == accountID else { throw ScheduleError.invalid }
+        let path = ["calendars", source.calendarID, "events", edit.key]
+        do {
+            let data = try await request("GET", path, [:])
+            let value = try JSONDecoder().decode(Event.self, from: data)
+            if value.status == "cancelled" {
+                if case .delete = edit.change { return true }
+                throw ScheduleError.stale
+            }
+            return try edit.matches(map(value, source))
+        } catch ProviderSyncError.missing {
+            if case .delete = edit.change { return true }
+            if case .save(let draft) = edit.change, draft.original == nil { return false }
+            throw ScheduleError.stale
         }
     }
 
@@ -111,10 +180,12 @@ struct GoogleCalendarClient: Sendable {
             guard draft.valid else { throw ScheduleError.invalid }
             func stamp(_ date: Date) -> [String: String] {
                 if draft.allDay {
-                    let c = Calendar.schedule.dateComponents([.year, .month, .day], from: date)
+                    var calendar = Calendar.schedule
+                    calendar.timeZone = TimeZone(identifier: draft.timeZone) ?? .current
+                    let c = calendar.dateComponents([.year, .month, .day], from: date)
                     return ["date": String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)]
                 }
-                return ["dateTime": date.ISO8601Format(), "timeZone": TimeZone.current.identifier]
+                return ["dateTime": date.ISO8601Format(), "timeZone": draft.original?.timeZone ?? draft.timeZone]
             }
             var fields: [String: Any] = ["summary": draft.title, "location": draft.location]
             if draft.notes != draft.original?.notes { fields["description"] = draft.notes }
@@ -178,6 +249,9 @@ struct GoogleCalendarClient: Sendable {
             case 200..<300: return response.body
             case 401: continue
             case 403: throw ScheduleError.forbidden
+            case 410 where query["syncToken"] != nil: throw ProviderSyncError.expired
+            case 429, 503: throw ProviderSyncError.throttled(response.retryDelay)
+            case 404 where method == "GET": throw ProviderSyncError.missing
             case 404, 409, 410, 412: throw ScheduleError.stale
             case 400: throw ScheduleError.invalid
             default: throw ScheduleError.unavailable

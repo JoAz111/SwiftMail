@@ -20,12 +20,23 @@ struct OfflineCalendarJourney: ScheduleProvider {
         }
     }
 
-    func calendarSources(accountID: String) async throws -> [ScheduleSource] {
-        try await client(accountID).sources()
+    func scheduleSnapshot(accounts: [String], during interval: DateInterval) async throws -> ScheduleSnapshot {
+        var result = ScheduleSnapshot()
+        for id in accounts {
+            do {
+                let sources = try await client(id).sources()
+                result.sources += sources
+                for source in sources {
+                    result.events += try await client(id).events(in: source, during: interval)
+                    result.windows[source.id] = [ScheduleWindow(interval: interval, cursor: nil,
+                        refreshed: Date(), zone: TimeZone.current.identifier)]
+                }
+            } catch ScheduleError.disconnected { result.disconnected.insert(id) }
+        }
+        result.events.sort { $0.start == $1.start ? $0.id < $1.id : $0.start < $1.start }
+        return result
     }
-    func events(in source: ScheduleSource, during interval: DateInterval) async throws -> [ScheduleEvent] {
-        try await client(source.accountID).events(in: source, during: interval)
-    }
+
     func changeEvent(_ change: ScheduleChange) async throws {
         try await client(change.source.accountID).apply(change)
     }
@@ -104,47 +115,20 @@ actor CalendarFixture: GmailHTTPTransport {
     private(set) var renewed = false
     private(set) var writes = [String]()
 
+    private typealias Object = [String: Any]
+
+    private func response(_ body: Object = [:], status: Int = 200) throws -> GmailHTTPResponse {
+        GmailHTTPResponse(statusCode: status, headers: [:], body: try JSONSerialization.data(withJSONObject: body))
+    }
+
     func send(_ request: GmailHTTPRequest) async throws -> GmailHTTPResponse {
-        typealias Object = [String: Any]
-        func response(_ body: Object = [:], status: Int = 200) throws -> GmailHTTPResponse {
-            GmailHTTPResponse(statusCode: status, headers: [:], body: try JSONSerialization.data(withJSONObject: body))
-        }
         let parts = URLComponents(url: request.url, resolvingAgainstBaseURL: false)!
         let args = Dictionary(uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         let path = parts.path
         let token = request.headers["Authorization"]
         guard parts.host == "www.googleapis.com", path.hasPrefix("/calendar/v3/") else { throw ScheduleError.invalid }
         if request.method != "GET" {
-            guard args["sendUpdates"] == "all" else { throw ScheduleError.invalid }
-            let body = try request.body.map { try JSONSerialization.jsonObject(with: $0) as? Object } ?? nil
-            if request.method == "POST", token == "Bearer home", path.hasSuffix("/home@example.com/events"),
-               args["conferenceDataVersion"] == "1", body?["conferenceData"] != nil,
-               body?["recurrence"] as? [String] == ["RRULE:FREQ=WEEKLY"],
-               (body?["attendees"] as? [[String: String]])?.first?["email"] == "jo@example.com" {
-                writes.append("create")
-                return try response()
-            }
-            guard token == "Bearer work", request.headers["If-Match"] == "\"v1\"" else { throw ScheduleError.invalid }
-            if request.method == "PATCH", path.hasSuffix("/weekly_1"), body?["location"] as? String == "Studio B" {
-                writes.append("conflict")
-                return try response(status: 412)
-            }
-            if request.method == "PATCH", path.hasSuffix("/weekly_1"), body?["location"] as? String == "Studio C",
-               body?["recurrence"] == nil, body?["attendees"] == nil, body?["start"] == nil {
-                writes.append("edit")
-                return try response()
-            }
-            if path.hasSuffix("/invite"), request.method == "PATCH",
-               body?["attendeesOmitted"] as? Bool == true,
-               body?["attendees"] as? [[String: String]] == [["email": "alex@studio.example", "responseStatus": "accepted"]] {
-                writes.append("reply")
-                return try response()
-            }
-            if request.method == "DELETE", path.hasSuffix("/weekly_1") {
-                writes.append("delete")
-                return try response(status: 204)
-            }
-            throw ScheduleError.invalid
+            return try write(request, args: args, path: path, token: token)
         }
 
         if path.hasSuffix("/users/me/calendarList") {
@@ -163,6 +147,45 @@ actor CalendarFixture: GmailHTTPTransport {
             return try response(["items": [calendar("work", "Studio", "#649ae0", primary: true),
                                            calendar("team", "Team", "#ac93db")], "nextPageToken": "next"])
         }
+        return try events(path: path, args: args)
+    }
+
+    private func write(
+        _ request: GmailHTTPRequest, args: [String: String], path: String, token: String?
+    ) throws -> GmailHTTPResponse {
+        guard args["sendUpdates"] == "all" else { throw ScheduleError.invalid }
+        let body = try request.body.map { try JSONSerialization.jsonObject(with: $0) as? Object } ?? nil
+        if request.method == "POST", token == "Bearer home", path.hasSuffix("/home@example.com/events"),
+           args["conferenceDataVersion"] == "1", body?["conferenceData"] != nil,
+           body?["recurrence"] as? [String] == ["RRULE:FREQ=WEEKLY"],
+           (body?["attendees"] as? [[String: String]])?.first?["email"] == "jo@example.com" {
+            writes.append("create")
+            return try response()
+        }
+        guard token == "Bearer work", request.headers["If-Match"] == "\"v1\"" else { throw ScheduleError.invalid }
+        if request.method == "PATCH", path.hasSuffix("/weekly_1"), body?["location"] as? String == "Studio B" {
+            writes.append("conflict")
+            return try response(status: 412)
+        }
+        if request.method == "PATCH", path.hasSuffix("/weekly_1"), body?["location"] as? String == "Studio C",
+           body?["recurrence"] == nil, body?["attendees"] == nil, body?["start"] == nil {
+            writes.append("edit")
+            return try response()
+        }
+        if path.hasSuffix("/invite"), request.method == "PATCH",
+           body?["attendeesOmitted"] as? Bool == true,
+           body?["attendees"] as? [[String: String]] == [["email": "alex@studio.example", "responseStatus": "accepted"]] {
+            writes.append("reply")
+            return try response()
+        }
+        if request.method == "DELETE", path.hasSuffix("/weekly_1") {
+            writes.append("delete")
+            return try response(status: 204)
+        }
+        throw ScheduleError.invalid
+    }
+
+    private func events(path: String, args: [String: String]) throws -> GmailHTTPResponse {
         guard args["singleEvents"] == "true", let lower = args["timeMin"], let upper = args["timeMax"],
               let from = try? Date(lower, strategy: .iso8601), let to = try? Date(upper, strategy: .iso8601)
         else { throw ScheduleError.invalid }

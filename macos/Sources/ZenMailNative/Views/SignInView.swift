@@ -89,14 +89,14 @@ struct SignInView: View {
                     .padding(.top, 12)
                     .accessibilityAddTraits(.isHeader)
 
-                Text("Connect Gmail to begin a short setup and a two-minute practice inbox. SwiftMail never asks for your Google password.")
+                Text("Connect Gmail or Outlook to begin. Sign in directly with your provider.")
                     .zenTypography(14)
                     .foregroundStyle(ZenPalette.textSecondary)
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
 
-                GoogleAccessFields(access: $access)
+                MailboxAccessFields(access: $access)
                     .disabled(auth.isAuthenticating)
                     .padding(.top, 18)
 
@@ -108,6 +108,8 @@ struct SignInView: View {
                             ProgressView()
                                 .controlSize(.small)
                                 .tint(OnboardingVisualStyle.ink)
+                        } else if access.isMicrosoft {
+                            Image(systemName: "envelope").font(.system(size: 16))
                         } else {
                             Image(nsImage: Self.gmailLogo)
                                 .resizable()
@@ -115,7 +117,7 @@ struct SignInView: View {
                                 .frame(width: 18, height: 18)
                         }
 
-                        Text(auth.isAuthenticating ? "Connecting…" : "Continue with Google")
+                        Text(auth.isAuthenticating ? "Connecting…" : "Continue with " + access.providerName)
                             .zenTypography(13, .semibold)
 
                         Spacer()
@@ -148,7 +150,7 @@ struct SignInView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 9, weight: .semibold))
-                    Text("OAuth secured by Google · Disconnect anytime")
+                    Text("Sign in with OAuth · Disconnect anytime")
                 }
                 .zenTypography(10)
                 .foregroundStyle(ZenPalette.textMuted)

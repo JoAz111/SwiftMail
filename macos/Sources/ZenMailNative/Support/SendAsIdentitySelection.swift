@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file provides shared Send As Identity Selection helpers and presentation primitives. The helpers keep repeated policy deterministic and testable without moving feature side effects into view code.
 
 import Foundation
 

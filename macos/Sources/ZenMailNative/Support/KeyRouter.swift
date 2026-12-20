@@ -155,23 +155,7 @@ enum KeyRouter {
         case .textOverlay:
             return p.isEscape ? .closeOverlay : nil
         case .zen:
-            if p.isEscape { return .closeOverlay }
-            if p.command { return p.chars == "z" && !p.isRepeat ? .undoSend : nil }
-            if p.isReturn { return .replyAll }
-            switch p.chars {
-            case "g" where isBareMailboxPrefix(p): return .beginMailboxShortcut
-            case "z": return .closeOverlay
-            case "e": return .archive
-            case "h": return .snooze
-            case "l": return .labels
-            case "u": return .markUnread
-            case "s": return .toggleStarred
-            case "r": return .reply
-            case "f": return .forward
-            case "j", " ": return .selectNext
-            case "k": return .selectPrevious
-            default: return nil
-            }
+            return zenAction(p)
         case .settings:
             if p.isEscape { return .toggleSettings }
             if p.command, p.chars == "," { return .toggleSettings }
@@ -188,15 +172,9 @@ enum KeyRouter {
             }
             if p.isEscape { return context == .reading ? .back : nil }
             if p.isReturn { return context == .reading ? .replyAll : .openSelected }
-            if p.isTab, !p.option, !p.control {
-                return .cycleCategory(p.shift ? -1 : 1)
-            }
-            if p.isDown {
-                return context == .reading ? .scrollReadingPane(.down) : .selectNext
-            }
-            if p.isUp {
-                return context == .reading ? .scrollReadingPane(.up) : .selectPrevious
-            }
+            if p.isTab, !p.option, !p.control { return .cycleCategory(p.shift ? -1 : 1) }
+            if p.isDown { return context == .reading ? .scrollReadingPane(.down) : .selectNext }
+            if p.isUp { return context == .reading ? .scrollReadingPane(.up) : .selectPrevious }
             switch p.chars {
             case "g" where isBareMailboxPrefix(p): return .beginMailboxShortcut
             case "j": return .selectNext
@@ -237,5 +215,25 @@ enum KeyRouter {
 
     private static func isBareMailboxPrefix(_ p: KeyPress) -> Bool {
         !p.shift && !p.command && !p.option && !p.control && !p.isRepeat
+    }
+
+    private static func zenAction(_ p: KeyPress) -> KeyAction? {
+        if p.isEscape { return .closeOverlay }
+        if p.command { return p.chars == "z" && !p.isRepeat ? .undoSend : nil }
+        if p.isReturn { return .replyAll }
+        switch p.chars {
+        case "g" where isBareMailboxPrefix(p): return .beginMailboxShortcut
+        case "z": return .closeOverlay
+        case "e": return .archive
+        case "h": return .snooze
+        case "l": return .labels
+        case "u": return .markUnread
+        case "s": return .toggleStarred
+        case "r": return .reply
+        case "f": return .forward
+        case "j", " ": return .selectNext
+        case "k": return .selectPrevious
+        default: return nil
+        }
     }
 }

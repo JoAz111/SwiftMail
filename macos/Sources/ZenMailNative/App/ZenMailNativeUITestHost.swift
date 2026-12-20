@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file implements the Zen Mail Native UI Test Host part of the active ZenMail codebase. Its public boundary is kept narrow so callers can rely on deterministic behavior and the owning subsystem retains responsibility for side effects.
 
 #if UI_TEST_PREVIEW
 import SwiftUI

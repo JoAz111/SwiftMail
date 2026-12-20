@@ -13,7 +13,12 @@ struct OAuthTokenPair: Equatable, Sendable {
 
 /// The grant belongs to the refresh token, including when the packaged
 /// fallback client changes. No account configuration is shared across users.
-struct GoogleMailboxAccess: Codable, Equatable, Sendable {
+typealias GoogleMailboxAccess = MailboxAccess
+
+struct MailboxAccess: Codable, Equatable, Sendable {
+    var microsoft: Bool?
+    var isMicrosoft: Bool { microsoft == true }
+    var providerName: String { isMicrosoft ? "Microsoft" : "Google" }
     var clientID: String
     var idleEnabled: Bool = false
     // Older Keychain grants have no Calendar field.
@@ -29,6 +34,7 @@ struct GoogleMailboxAccess: Codable, Equatable, Sendable {
     static let fullMail = "https://mail.google.com/"
     static let suffix = ".apps.googleusercontent.com"
     var isValid: Bool {
+        if isMicrosoft { return UUID(uuidString: clientID) != nil && !idleEnabled }
         let prefix = clientID.dropLast(Self.suffix.count)
         return clientID.hasSuffix(Self.suffix) && !prefix.isEmpty && clientID.utf8.count < 256
             && prefix.utf8.allSatisfy { (48...57).contains($0) || (65...90).contains($0)

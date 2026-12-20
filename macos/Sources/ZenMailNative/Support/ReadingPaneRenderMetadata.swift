@@ -179,9 +179,7 @@ struct ReadingPaneRenderMetadata: Equatable, Sendable {
     }
 
     static func make(
-        threadID: MailThread.ID?,
-        revision: UInt64,
-        accountID: Account.ID?,
+        threadID: MailThread.ID?, revision: UInt64, accountID: Account.ID?,
         messages: [MailMessage],
         fallbackHTML: String,
         attachmentsByMessageID: [MailMessage.ID: [MessageAttachment]],
@@ -215,10 +213,7 @@ struct ReadingPaneRenderMetadata: Equatable, Sendable {
                 }
                 guard let accountID,
                       let contentID = attachment.contentID,
-                      let resource = EmailInlineImageResource(
-                          accountID: accountID,
-                          attachment: attachment
-                      )
+                      let resource = EmailInlineImageResource(accountID: accountID, attachment: attachment)
                 else { continue }
                 resources[contentID] = resource
             }
@@ -235,9 +230,7 @@ struct ReadingPaneRenderMetadata: Equatable, Sendable {
            !messages.isEmpty,
            messages.allSatisfy({ !$0.bodyHTML.isEmpty }) {
             assetIdentity = EmailDocumentAssetIdentity(
-                accountID: accountID,
-                threadID: threadID,
-                messages: messages,
+                accountID: accountID, threadID: threadID, messages: messages,
                 inlineImageResources: inlineImageResources,
                 attachmentsByMessageID: attachmentsByMessageID
             )
@@ -246,16 +239,11 @@ struct ReadingPaneRenderMetadata: Equatable, Sendable {
         }
 
         return Self(
-            threadID: threadID,
-            revision: revision,
-            messages: messages,
-            fallbackHTML: fallbackHTML,
+            threadID: threadID, revision: revision, messages: messages, fallbackHTML: fallbackHTML,
             attachmentsByMessageID: attachmentsByMessageID,
             downloadableAttachments: downloadableAttachments,
-            inlineImageResources: inlineImageResources,
-            avatarAddresses: avatarAddresses,
-            containsRemoteImages: containsRemoteImages,
-            pendingSendStates: pendingSendStates,
+            inlineImageResources: inlineImageResources, avatarAddresses: avatarAddresses,
+            containsRemoteImages: containsRemoteImages, pendingSendStates: pendingSendStates,
             assetIdentity: assetIdentity
         )
     }

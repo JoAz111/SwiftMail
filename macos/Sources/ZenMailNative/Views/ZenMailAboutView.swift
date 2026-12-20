@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file defines the SwiftUI Zen Mail About View surface. It owns presentation and interaction wiring for this feature; observable stores own state and engine services own persistence, network, and other side effects.
 
 import AppKit
 import SwiftUI

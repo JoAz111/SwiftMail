@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file implements the native mail-engine ICS Reply layer. It handles deterministic parsing, transformation, synchronization, actions, drafts, or sending without owning SwiftUI presentation.
 
 import Foundation
 

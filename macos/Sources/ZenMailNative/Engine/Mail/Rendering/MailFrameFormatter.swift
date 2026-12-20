@@ -51,61 +51,7 @@ enum MailFrameFormatter {
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid: \(EmailHTMLDocument.renderingScheme):\(remoteImages ? " http: https:" : ""); media-src data: cid:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none';">
-            <style data-zenmail-owned-style="true">
-              :root {
-                color-scheme: light dark;
-                --zen-label-color: var(--NSColor_labelColor, CanvasText);
-                --zen-text-color: var(--NSColor_textColor, CanvasText);
-                --zen-secondary-label-color: var(--NSColor_secondaryLabelColor, GrayText);
-                --zen-link-color: var(--NSColor_linkColor, LinkText);
-                --zen-separator-color: var(--NSColor_separatorColor, rgba(127,127,127,0.28));
-                --zen-email-bg: Canvas;
-                --zen-email-fg: var(--zen-text-color);
-                --zen-email-force-light-fg: #1a1a1a;
-                --zen-email-dark-border: #3d4046;
-              }
-              :root:not([data-zenmail-dark-mode="true"]) {
-                --zen-secondary-label-color: #626267;
-              }
-              :root[data-zenmail-dark-mode="true"] {
-                color-scheme: dark;
-                --zen-secondary-label-color: rgba(240,240,242,0.72);
-                --zen-link-color: #7ab6ff;
-                --zen-separator-color: rgba(255,255,255,0.14);
-                --zen-email-bg: \(darkCanvasCSSColor);
-                --zen-email-fg: #f0f0f2;
-              }
-              :root.zen-mail-forced-light {
-                color-scheme: light;
-                background: #ffffff;
-                color: var(--zen-email-force-light-fg);
-                --zen-email-bg: #ffffff;
-                --zen-email-fg: var(--zen-email-force-light-fg);
-                --zen-link-color: #0b66c3;
-              }
-              :root[data-zenmail-appearance="pending"] {
-                background: \(darkCanvasCSSColor);
-                --zen-email-bg: \(darkCanvasCSSColor);
-              }
-              :root[data-zenmail-appearance="pending"] .zen-email-canvas {
-                visibility: hidden;
-              }
-              html, body { margin: 0; background: var(--zen-email-bg); }
-              body {
-                box-sizing: border-box;
-                color: var(--zen-email-fg);
-                font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-                -webkit-text-size-adjust: 100%;
-                word-break: break-word;
-                overflow-x: hidden;
-              }
-              a { color: var(--zen-link-color); }
-              blockquote {
-                margin: 0.4em 0 0.4em 2px;
-                padding-left: 12px;
-                border-left: 2px solid var(--zen-separator-color);
-                color: var(--zen-secondary-label-color);
-              }
+        \(baseCSS)
               img, video { max-width: 100%; height: auto; }
               table { max-width: 100%; }
               pre, code { white-space: pre-wrap; word-break: break-word; }
@@ -194,4 +140,62 @@ enum MailFrameFormatter {
         guard !attributes.isEmpty else { return "" }
         return " " + attributes.joined(separator: " ")
     }
+
+    private static let baseCSS = """
+            <style data-zenmail-owned-style="true">
+              :root {
+                color-scheme: light dark;
+                --zen-label-color: var(--NSColor_labelColor, CanvasText);
+                --zen-text-color: var(--NSColor_textColor, CanvasText);
+                --zen-secondary-label-color: var(--NSColor_secondaryLabelColor, GrayText);
+                --zen-link-color: var(--NSColor_linkColor, LinkText);
+                --zen-separator-color: var(--NSColor_separatorColor, rgba(127,127,127,0.28));
+                --zen-email-bg: Canvas;
+                --zen-email-fg: var(--zen-text-color);
+                --zen-email-force-light-fg: #1a1a1a;
+                --zen-email-dark-border: #3d4046;
+              }
+              :root:not([data-zenmail-dark-mode="true"]) {
+                --zen-secondary-label-color: #626267;
+              }
+              :root[data-zenmail-dark-mode="true"] {
+                color-scheme: dark;
+                --zen-secondary-label-color: rgba(240,240,242,0.72);
+                --zen-link-color: #7ab6ff;
+                --zen-separator-color: rgba(255,255,255,0.14);
+                --zen-email-bg: \(darkCanvasCSSColor);
+                --zen-email-fg: #f0f0f2;
+              }
+              :root.zen-mail-forced-light {
+                color-scheme: light;
+                background: #ffffff;
+                color: var(--zen-email-force-light-fg);
+                --zen-email-bg: #ffffff;
+                --zen-email-fg: var(--zen-email-force-light-fg);
+                --zen-link-color: #0b66c3;
+              }
+              :root[data-zenmail-appearance="pending"] {
+                background: \(darkCanvasCSSColor);
+                --zen-email-bg: \(darkCanvasCSSColor);
+              }
+              :root[data-zenmail-appearance="pending"] .zen-email-canvas {
+                visibility: hidden;
+              }
+              html, body { margin: 0; background: var(--zen-email-bg); }
+              body {
+                box-sizing: border-box;
+                color: var(--zen-email-fg);
+                font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+                -webkit-text-size-adjust: 100%;
+                word-break: break-word;
+                overflow-x: hidden;
+              }
+              a { color: var(--zen-link-color); }
+              blockquote {
+                margin: 0.4em 0 0.4em 2px;
+                padding-left: 12px;
+                border-left: 2px solid var(--zen-separator-color);
+                color: var(--zen-secondary-label-color);
+              }
+        """
 }

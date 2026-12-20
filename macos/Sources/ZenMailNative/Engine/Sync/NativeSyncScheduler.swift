@@ -6,59 +6,6 @@
 
 import Foundation
 
-protocol NativeSyncTimer: Sendable {
-    func sleep(for interval: TimeInterval) async throws
-    func sleep(for interval: TimeInterval, tolerance: TimeInterval) async throws
-}
-
-extension NativeSyncTimer {
-    func sleep(for interval: TimeInterval, tolerance: TimeInterval) async throws {
-        try await sleep(for: interval)
-    }
-}
-
-struct TaskNativeSyncTimer: NativeSyncTimer {
-    func sleep(for interval: TimeInterval) async throws {
-        try await Task.sleep(nanoseconds: UInt64(max(0, interval) * 1_000_000_000))
-    }
-
-    func sleep(for interval: TimeInterval, tolerance: TimeInterval) async throws {
-        try await Task.sleep(
-            for: .seconds(max(0, interval)),
-            tolerance: .seconds(max(0, tolerance)),
-            clock: .continuous
-        )
-    }
-}
-
-struct SyncCadence: Equatable, Sendable {
-    let interval: TimeInterval
-    let tolerance: TimeInterval
-
-    static func resolve(
-        isFocused: Bool,
-        isVisible: Bool,
-        isEnergyConstrained: Bool = false,
-        focusedInterval: TimeInterval = 15,
-        backgroundInterval: TimeInterval = 120,
-        constrainedFocusedInterval: TimeInterval = 60,
-        constrainedBackgroundInterval: TimeInterval = 300,
-        focusedTolerance: TimeInterval = 3,
-        backgroundTolerance: TimeInterval = 45,
-        constrainedFocusedTolerance: TimeInterval = 15,
-        constrainedBackgroundTolerance: TimeInterval = 120
-    ) -> SyncCadence {
-        if isFocused && isVisible {
-            return isEnergyConstrained
-                ? SyncCadence(interval: constrainedFocusedInterval, tolerance: constrainedFocusedTolerance)
-                : SyncCadence(interval: focusedInterval, tolerance: focusedTolerance)
-        }
-        return isEnergyConstrained
-            ? SyncCadence(interval: constrainedBackgroundInterval, tolerance: constrainedBackgroundTolerance)
-            : SyncCadence(interval: backgroundInterval, tolerance: backgroundTolerance)
-    }
-}
-
 actor NativeSyncScheduler {
     private struct SyncRun {
         let id: UInt64
@@ -86,6 +33,8 @@ actor NativeSyncScheduler {
     private var sync: (@Sendable (Account) async throws -> Void)?
     private var idle: GmailIdle?
     private var listeners: [Account.ID: (generation: UUID, task: Task<Void, Never>)] = [:]
+    var calendarJobs = CalendarJobs()
+    var mailRetryAfter = [String: Date]()
     private var online = true
     private var sleeping = false
     private var pending: Set<Account.ID> = []
@@ -123,12 +72,14 @@ actor NativeSyncScheduler {
     func start(
         accountsProvider: @escaping @Sendable () async throws -> [Account],
         idle: GmailIdle? = nil,
+        calendar: CalendarJobs.Work? = nil,
         sync: @escaping @Sendable (Account) async throws -> Void
     ) async {
         stop()
         self.accountsProvider = accountsProvider
         self.sync = sync
         self.idle = idle
+        calendarJobs.work = calendar
         // Background heartbeat work runs at `.utility` regardless of the
         // (often main-actor, user-initiated) caller; a caller that awaits a
         // pass escalates it for that wait only.
@@ -167,6 +118,8 @@ actor NativeSyncScheduler {
     /// Used only by code already executing inside the scheduler's current
     /// pass. Awaiting `currentRun` there would make the task await itself.
     func pauseFromCurrentRun(accountID: Account.ID) {
+        cancelCalendar(accountID)
+        mailRetryAfter[accountID] = nil
         pausedAccountIDs.insert(accountID)
         invalidateListener(accountID)
     }
@@ -208,6 +161,7 @@ actor NativeSyncScheduler {
     }
 
     func accountChanged(_ id: Account.ID) {
+        cancelCalendar(id)
         invalidateListener(id)
         pausedAccountIDs.remove(id)
         enqueue(id)
@@ -220,7 +174,10 @@ actor NativeSyncScheduler {
         let available = self.online && !self.sleeping
         guard available != wasAvailable else { return }
         if available { enqueue(nil) }
-        else { cancelListeners() }
+        else {
+            cancelListeners()
+            cancelCalendars()
+        }
     }
 
     private var repairs: [Account.ID: Task<Void, Never>] = [:]
@@ -258,10 +215,12 @@ actor NativeSyncScheduler {
     }
 
     private func startListeners(_ accounts: [Account]) {
-        guard let idle, online, !sleeping, !Task.isCancelled else { return }
+        guard online, !sleeping, !Task.isCancelled else { return }
+        pollCalendars(accounts.map(\.id), constrained: isEnergyConstrained() || !isFocused())
+        guard let idle else { return }
         let ids = Set(accounts.map(\.id))
         for id in listeners.keys where !ids.contains(id) { invalidateListener(id) }
-        for account in accounts where listeners[account.id] == nil && !pausedAccountIDs.contains(account.id) {
+        for account in accounts where !account.isMicrosoft && listeners[account.id] == nil && !pausedAccountIDs.contains(account.id) {
             let id = account.id
             let generation = UUID()
             let task = Task(priority: .utility) { [weak self] in
@@ -345,23 +304,7 @@ actor NativeSyncScheduler {
             let accounts = try await accountsProvider()
             try Task.checkCancellation()
             await self?.startListeners(accounts)
-            for account in accounts {
-                try Task.checkCancellation()
-                guard await self?.shouldSync(accountID: account.id, targetAccountID: targetAccountID) == true else {
-                    continue
-                }
-                do {
-                    try await sync(account)
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    // Account-isolated: one account's failure doesn't stop the
-                    // rest of this pass; the loop retries on the next tick.
-                    if !(error is CancellationError) {
-                        ZenLog.sync.error("account sync failed for \(account.email, privacy: .private(mask: .hash)): \(String(describing: type(of: error)), privacy: .public)")
-                    }
-                }
-            }
+            try await self?.synchronizeMail(accounts, target: targetAccountID, sync: sync)
         }
         nextRunID &+= 1
         let runID = nextRunID
@@ -379,12 +322,15 @@ actor NativeSyncScheduler {
         try await run.task.value
     }
 
-    private func shouldSync(accountID: Account.ID, targetAccountID: Account.ID?) -> Bool {
+    func shouldSync(accountID: Account.ID, targetAccountID: Account.ID?) -> Bool {
         guard online, !sleeping, !pausedAccountIDs.contains(accountID) else { return false }
         return targetAccountID == nil || targetAccountID == accountID
     }
 
     func stop() {
+        cancelCalendars()
+        calendarJobs = CalendarJobs()
+        mailRetryAfter.removeAll()
         cancelListeners()
         idle = nil
         loopTask?.cancel()

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file defines the Native Diagnostic Adapters service boundary. It owns integration with native frameworks or external services and keeps those side effects out of SwiftUI views and observable stores.
 
 import AppleArchive
 import Foundation

@@ -137,10 +137,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         if event.kind == .newMail,
            let accountID = event.accountID,
            let threadID = event.threadID {
-            let conversationIdentifier = Self.conversationIdentifier(
-                accountID: accountID,
-                threadID: threadID
-            )
+            let conversationIdentifier = Self.conversationIdentifier(accountID: accountID, threadID: threadID)
             notificationRequestIdentifier = Self.newMailRequestIdentifier(
                 accountID: accountID,
                 threadID: threadID
@@ -155,8 +152,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             ).userInfo
             if let metadata {
                 contentForDelivery = await communicationContent(
-                    from: content,
-                    metadata: metadata,
+                    from: content, metadata: metadata,
                     conversationIdentifier: conversationIdentifier,
                     interactionIdentifier: requestID.uuidString
                 )

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file implements the native mail-engine ICS Invite layer. It handles deterministic parsing, transformation, synchronization, actions, drafts, or sending without owning SwiftUI presentation.
 
 import Foundation
 
@@ -111,9 +109,12 @@ struct ICSInviteParser {
             if nestedDepth == 0 { event.append(property) }
         }
 
-        guard completedEvent,
-              let method,
-              let uid = first("UID", in: event)?.value.trimmingCharacters(in: .whitespaces),
+        guard completedEvent, let method else { return nil }
+        return makeInvite(method, event: event, data: data)
+    }
+
+    private func makeInvite(_ method: ICSInviteMethod, event: [Property], data: Data) -> ICSInvite? {
+        guard let uid = first("UID", in: event)?.value.trimmingCharacters(in: .whitespaces),
               !uid.isEmpty,
               let startProperty = first("DTSTART", in: event),
               let start = parseDate(startProperty),

@@ -48,7 +48,7 @@ struct ScheduleEventPanel: View {
                         Image(systemName: "arrow.up.forward.square").frame(width: 26, height: 26)
                     }
                     .buttonStyle(ZenButtonStyle(.icon))
-                    .help("Open in Google Calendar").accessibilityLabel("Open in Google Calendar")
+                    .help("Open in browser").accessibilityLabel("Open in browser")
                 }
                 Button { schedule.dismiss() } label: {
                     Image(systemName: "xmark").frame(width: 26, height: 26)
@@ -80,72 +80,76 @@ struct ScheduleEventPanel: View {
                     }
                 }
             }
-            if let meeting = event.meeting {
-                Link(destination: meeting) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "video.fill")
-                        Text("Join Google Meet")
-                        Spacer()
-                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
-                    }
-                    .padding(.horizontal, 12).frame(height: 36)
-                    .foregroundStyle(ZenPalette.bgPrimary)
-                    .background(ZenPalette.textPrimary, in: RoundedRectangle(cornerRadius: ZenMetrics.navigationRadius))
-                }
-                .buttonStyle(ZenButtonStyle(.action)).help(meeting.absoluteString)
-            }
-            if !event.guests.isEmpty || !event.notes.isEmpty {
-                Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if !event.guests.isEmpty {
-                            Text("\(event.guests.count) \(event.guests.count == 1 ? "guest" : "guests")")
-                                .font(.system(size: 12, weight: .semibold)).foregroundStyle(ZenPalette.textMuted)
-                            ForEach(event.guests.indices, id: \.self) { index in
-                                guestRow(event.guests[index])
-                            }
-                        }
-                        if !event.notes.isEmpty {
-                            Text(event.notes).textSelection(.enabled).foregroundStyle(ZenPalette.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: 174).fixedSize(horizontal: false, vertical: true)
-            }
-            if event.ownEmail != nil, event.response != nil, event.source.writable, event.etag != nil {
-                Divider()
-                HStack(spacing: 6) {
-                    Text("Going?").font(.system(size: 14, weight: .semibold))
+            eventActions(event)
+        }
+    }
+
+    @ViewBuilder private func eventActions(_ event: ScheduleEvent) -> some View {
+        if let meeting = event.meeting {
+            Link(destination: meeting) {
+                HStack(spacing: 8) {
+                    Image(systemName: "video.fill")
+                    Text(event.source.accountID.hasPrefix("ms:") ? "Join meeting" : "Join Google Meet")
                     Spacer()
-                    reply("Yes", "accepted", event)
-                    reply("Maybe", "tentative", event)
-                    reply("No", "declined", event)
+                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
                 }
+                .padding(.horizontal, 12).frame(height: 36)
+                .foregroundStyle(ZenPalette.bgPrimary)
+                .background(ZenPalette.textPrimary, in: RoundedRectangle(cornerRadius: ZenMetrics.navigationRadius))
             }
-            if event.editable {
-                Divider()
-                HStack {
-                    Button(role: .destructive) { deleting = true } label: {
-                        Label("Delete", systemImage: "trash").foregroundStyle(ZenPalette.statusError)
-                            .padding(.horizontal, 6).frame(height: 30)
-                    }
-                    .buttonStyle(ZenButtonStyle(.row))
-                    .alert(event.recurring ? "Delete this occurrence?" : "Delete this event?", isPresented: $deleting) {
-                        Button("Cancel", role: .cancel) {}
-                        Button("Delete", role: .destructive) {
-                            Task { await schedule.submit(.delete(event)) }
+            .buttonStyle(ZenButtonStyle(.action)).help(meeting.absoluteString)
+        }
+        if !event.guests.isEmpty || !event.notes.isEmpty {
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if !event.guests.isEmpty {
+                        Text("\(event.guests.count) \(event.guests.count == 1 ? "guest" : "guests")")
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(ZenPalette.textMuted)
+                        ForEach(event.guests.indices, id: \.self) { index in
+                            guestRow(event.guests[index])
                         }
-                    } message: {
-                        Text(event.guests.isEmpty ? event.displayTitle : "Google will notify guests of the cancellation.")
                     }
-                    Spacer()
-                    Button { schedule.edit(event) } label: {
-                        Text(event.recurring ? "Edit occurrence" : "Edit event").eventAction(primary: true)
+                    if !event.notes.isEmpty {
+                        Text(event.notes).textSelection(.enabled).foregroundStyle(ZenPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(ZenButtonStyle(.action))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 174).fixedSize(horizontal: false, vertical: true)
+        }
+        if !event.pending, event.ownEmail != nil, event.response != nil, event.source.writable, event.etag != nil {
+            Divider()
+            HStack(spacing: 6) {
+                Text("Going?").font(.system(size: 14, weight: .semibold))
+                Spacer()
+                reply("Yes", "accepted", event)
+                reply("Maybe", "tentative", event)
+                reply("No", "declined", event)
+            }
+        }
+        if event.editable && !event.pending {
+            Divider()
+            HStack {
+                Button(role: .destructive) { deleting = true } label: {
+                    Label("Delete", systemImage: "trash").foregroundStyle(ZenPalette.statusError)
+                        .padding(.horizontal, 6).frame(height: 30)
+                }
+                .buttonStyle(ZenButtonStyle(.row))
+                .alert(event.recurring ? "Delete this occurrence?" : "Delete this event?", isPresented: $deleting) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Delete", role: .destructive) {
+                        Task { await schedule.submit(.delete(event)) }
+                    }
+                } message: {
+                    Text(event.guests.isEmpty ? event.displayTitle : "Guests will be notified of the cancellation.")
+                }
+                Spacer()
+                Button { schedule.edit(event) } label: {
+                    Text(event.recurring ? "Edit occurrence" : "Edit event").eventAction(primary: true)
+                }
+                .buttonStyle(ZenButtonStyle(.action))
             }
         }
     }
@@ -238,7 +242,7 @@ private struct EventEditor: View {
                     field("person.2", "Add guests by email", $draft.guests)
                     HStack(spacing: 10) {
                         glyph("video")
-                        Toggle("Add Google Meet", isOn: $draft.addMeeting)
+                        Toggle(draft.source.accountID.hasPrefix("ms:") ? "Add Teams meeting" : "Add Google Meet", isOn: $draft.addMeeting)
                             .toggleStyle(.switch).controlSize(.small)
                         Spacer()
                     }
@@ -347,7 +351,7 @@ private struct EventEditor: View {
         if draft.end <= draft.start { return "Choose an end after the start." }
         if let bad = RecipientParsing.firstInvalid(in: draft.guests) { return "Check the guest address \(bad)." }
         if draft.original?.guests.isEmpty == false || !RecipientParsing.parse(draft.guests).isEmpty {
-            return "Google will send invitations or updates to guests."
+            return "Guests will receive invitations or updates."
         }
         return nil
     }

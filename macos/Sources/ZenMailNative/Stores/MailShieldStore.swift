@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file defines the observable Mail Shield Store state coordinator. It translates user intent and engine events into cached or optimistic UI state so views can stay thin and interactions remain immediate.
 
 import Foundation
 import Observation

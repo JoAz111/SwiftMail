@@ -28,34 +28,34 @@ actor PreviewMailState {
     static let accountID = "preview"
     static let accountEmail = "demo@swiftmail.example"
 
-    private struct PendingSend {
+    struct PendingSend {
         let email: OutgoingEmail
         let task: Task<Void, Never>
     }
 
-    private struct StagedAttachmentKey: Hashable {
+    struct StagedAttachmentKey: Hashable {
         let draftID: String
         let attachmentID: String
     }
 
-    private struct DeliveredAttachmentKey: Hashable {
+    struct DeliveredAttachmentKey: Hashable {
         let messageID: String
         let attachmentID: String
     }
 
     nonisolated let events = PreviewEngineEventBroadcaster()
 
-    private var sendCounter = 0
+    var sendCounter = 0
     private var actionCounter = 0
-    private var attachmentCounter = 0
-    private var threadOverrides: [MailThread.ID: MailThread] = [:]
-    private var messagesByThreadID: [MailThread.ID: [MailMessage]] = [:]
-    private var sentThreadIDs: [MailThread.ID] = []
+    var attachmentCounter = 0
+    var threadOverrides: [MailThread.ID: MailThread] = [:]
+    var messagesByThreadID: [MailThread.ID: [MailMessage]] = [:]
+    var sentThreadIDs: [MailThread.ID] = []
     private var archivedThreadIDs = Set<MailThread.ID>()
-    private var pendingSends: [String: PendingSend] = [:]
-    private var stagedAttachmentData: [StagedAttachmentKey: Data] = [:]
-    private var attachmentsByMessageID: [MailMessage.ID: [MessageAttachment]] = [:]
-    private var deliveredAttachmentData: [DeliveredAttachmentKey: Data] = [:]
+    var pendingSends: [String: PendingSend] = [:]
+    var stagedAttachmentData: [StagedAttachmentKey: Data] = [:]
+    var attachmentsByMessageID: [MailMessage.ID: [MessageAttachment]] = [:]
+    var deliveredAttachmentData: [DeliveredAttachmentKey: Data] = [:]
     private var userLabels: [GmailLabel] = PreviewData.userLabels
 
     nonisolated func observeEvents(_ observer: @escaping @Sendable (EngineEvent) -> Void) {
@@ -214,286 +214,6 @@ actor PreviewMailState {
         guard let pending = pendingSends.removeValue(forKey: actionID) else { return nil }
         pending.task.cancel()
         return pending.email
-    }
-
-    func stageAttachment(
-        data: Data,
-        filename: String,
-        mimeType: String,
-        accountID: String,
-        draftID: String
-    ) throws -> OutgoingAttachment {
-        try requirePreviewAccount(accountID)
-        attachmentCounter += 1
-        let attachment = OutgoingAttachment(
-            id: "preview-attachment-\(attachmentCounter)",
-            filename: OutgoingAttachmentStagingStore.safeBasename(filename),
-            mimeType: OutgoingAttachmentStagingStore.safeMIMEType(mimeType),
-            byteCount: Int64(data.count)
-        )
-        try OutgoingAttachmentPolicy.validateSourceBytes([attachment])
-        stagedAttachmentData[
-            StagedAttachmentKey(draftID: draftID, attachmentID: attachment.id)
-        ] = data
-        return attachment
-    }
-
-    func stagedAttachment(
-        fileURL: URL,
-        filename: String,
-        mimeType: String,
-        accountID: String,
-        draftID: String
-    ) throws -> OutgoingAttachment {
-        let accessed = fileURL.startAccessingSecurityScopedResource()
-        defer {
-            if accessed { fileURL.stopAccessingSecurityScopedResource() }
-        }
-        guard let data = try? Data(contentsOf: fileURL, options: [.mappedIfSafe]) else {
-            throw OutgoingAttachmentError.unavailable
-        }
-        return try stageAttachment(
-            data: data,
-            filename: filename,
-            mimeType: mimeType,
-            accountID: accountID,
-            draftID: draftID
-        )
-    }
-
-    func discardAttachment(
-        _ attachment: OutgoingAttachment,
-        accountID: String,
-        draftID: String
-    ) throws {
-        try requirePreviewAccount(accountID)
-        stagedAttachmentData.removeValue(
-            forKey: StagedAttachmentKey(draftID: draftID, attachmentID: attachment.id)
-        )
-    }
-
-    func discardDraft(accountID: String, draftID: String) throws {
-        try requirePreviewAccount(accountID)
-        stagedAttachmentData = stagedAttachmentData.filter { $0.key.draftID != draftID }
-    }
-
-    func attachments(messageID: MailMessage.ID, accountID: String) throws -> [MessageAttachment] {
-        try requirePreviewAccount(accountID)
-        return attachmentsByMessageID[messageID] ?? PreviewData.attachments(for: messageID)
-    }
-
-    func attachmentData(
-        messageID: MailMessage.ID,
-        attachmentID: MessageAttachment.ID,
-        accountID: String
-    ) throws -> Data {
-        try requirePreviewAccount(accountID)
-        if let data = deliveredAttachmentData[
-            DeliveredAttachmentKey(messageID: messageID, attachmentID: attachmentID)
-        ] {
-            return data
-        }
-        guard let fixtureData = PreviewData.attachmentData(
-            messageID: messageID,
-            attachmentID: attachmentID
-        ) else {
-            throw AttachmentUnavailable()
-        }
-        return fixtureData
-    }
-
-    func materializeAttachment(
-        messageID: MailMessage.ID,
-        attachmentID: MessageAttachment.ID,
-        filename: String,
-        accountID: String
-    ) throws -> String {
-        let data = try attachmentData(
-            messageID: messageID,
-            attachmentID: attachmentID,
-            accountID: accountID
-        )
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ZenMailPreviewAttachments", isDirectory: true)
-            .appendingPathComponent(
-                OutgoingAttachmentStagingStore.safeBasename(messageID),
-                isDirectory: true
-            )
-        try FileManager.default.createDirectory(
-            at: root,
-            withIntermediateDirectories: true
-        )
-        let fileURL = root.appendingPathComponent(
-            OutgoingAttachmentStagingStore.safeBasename(filename),
-            isDirectory: false
-        )
-        try data.write(to: fileURL, options: [.atomic])
-        return fileURL.path
-    }
-
-    private func commitPendingSend(actionID: String) {
-        guard let pending = pendingSends.removeValue(forKey: actionID) else { return }
-        _ = try? commit(pending.email, sourceActionID: actionID)
-    }
-
-    private func commit(
-        _ email: OutgoingEmail,
-        sourceActionID: String?
-    ) throws -> SentMessageResult {
-        let attachmentData = try validatedAttachmentData(for: email)
-        sendCounter += 1
-        let messageID = "preview-message-\(sendCounter)"
-        let threadID = email.threadID?.isEmpty == false
-            ? email.threadID!
-            : "preview-sent-\(sendCounter)"
-        let rfcMessageID = "<\(messageID)@zenmail.preview>"
-        let sentAt = Date()
-        let visibleHTML = MailHTMLSanitizer.sanitize(email.bodyHTML)
-        let plainText = MailPlainTextAlternative.make(from: email.bodyHTML)
-        let previousMessages = messagesByThreadID[threadID] ?? PreviewData.messages(for: threadID)
-        var references = previousMessages.last?.references ?? []
-        if let replyID = email.replyToRFCMessageID, !references.contains(replyID) {
-            references.append(replyID)
-        }
-        let senderEmail = email.fromIdentity?.email ?? Self.accountEmail
-        let senderName = email.fromIdentity?.displayName ?? "Demo User"
-        let message = MailMessage(
-            id: messageID,
-            threadID: threadID,
-            senderName: senderName,
-            senderEmail: senderEmail,
-            subject: email.subject,
-            timestamp: Int64(sentAt.timeIntervalSince1970),
-            bodyHTML: visibleHTML,
-            bodyText: plainText,
-            rfcMessageID: rfcMessageID,
-            inReplyTo: email.replyToRFCMessageID,
-            references: references,
-            gmailMessageID: messageID,
-            recipients: recipients(for: email)
-        )
-        let messages = previousMessages + [message]
-        messagesByThreadID[threadID] = messages
-
-        let deliveredAttachments = email.attachments.map {
-            MessageAttachment(
-                id: $0.id,
-                messageID: messageID,
-                filename: $0.filename,
-                mimeType: $0.mimeType,
-                sizeBytes: $0.byteCount
-            )
-        }
-        attachmentsByMessageID[messageID] = deliveredAttachments
-        if let draftID = email.draftID {
-            for attachment in email.attachments {
-                if let data = attachmentData[attachment.id] {
-                    deliveredAttachmentData[
-                        DeliveredAttachmentKey(
-                            messageID: messageID,
-                            attachmentID: attachment.id
-                        )
-                    ] = data
-                }
-            }
-            stagedAttachmentData = stagedAttachmentData.filter { $0.key.draftID != draftID }
-        }
-
-        let previous = threadOverrides[threadID] ?? PreviewData.thread(id: threadID)
-        let firstRecipient = email.to.first ?? email.cc.first ?? email.bcc.first ?? "recipient"
-        var labels = Set(previous?.labelIDs ?? [])
-        if PreviewData.threads.contains(where: { $0.id == threadID }) {
-            labels.insert("INBOX")
-        }
-        labels.insert("SENT")
-        let snippet = String(plainText.prefix(180))
-        let attachmentNames = Array(Set(
-            (previous?.attachmentNames ?? []) + email.attachments.map(\.filename)
-        )).sorted()
-        var participantNames = previous?.participantNames ?? []
-        if !participantNames.contains("me") {
-            participantNames.append("me")
-        }
-        threadOverrides[threadID] = MailThread(
-            id: threadID,
-            sender: previous?.sender ?? "To: \(firstRecipient)",
-            senderEmail: previous?.senderEmail ?? firstRecipient,
-            subject: email.subject.isEmpty ? "(no subject)" : email.subject,
-            snippet: snippet,
-            dateLabel: "",
-            categories: previous?.categories ?? [],
-            smartCategory: previous?.smartCategory,
-            avatarText: previous?.avatarText ?? String(firstRecipient.prefix(1)).uppercased(),
-            isUnread: false,
-            isStarred: previous?.isStarred ?? false,
-            isDraft: false,
-            bodyPreview: snippet,
-            bodyHTML: visibleHTML,
-            date: sentAt,
-            messageCount: messages.count,
-            participantNames: participantNames,
-            attachmentNames: attachmentNames,
-            labelIDs: labels.sorted(),
-            isFollowUp: previous?.isFollowUp ?? false,
-            followUpDueAt: previous?.followUpDueAt
-        )
-        sentThreadIDs.removeAll { $0 == threadID }
-        sentThreadIDs.append(threadID)
-        events.emit(EngineEvent(
-            kind: .emailUpdated,
-            accountID: Self.accountID,
-            threadID: threadID,
-            newCount: nil,
-            sourceActionID: sourceActionID
-        ))
-
-        return SentMessageResult(
-            gmailMessageID: messageID,
-            threadID: threadID,
-            date: sentAt,
-            senderEmail: senderEmail,
-            bodyHTML: email.bodyHTML,
-            subject: email.subject,
-            rfcMessageID: rfcMessageID
-        )
-    }
-
-    private func validatedAttachmentData(
-        for email: OutgoingEmail
-    ) throws -> [OutgoingAttachment.ID: Data] {
-        guard !email.attachments.isEmpty else { return [:] }
-        guard let draftID = email.draftID, !draftID.isEmpty else {
-            throw OutgoingAttachmentError.unavailable
-        }
-        try OutgoingAttachmentPolicy.validateSourceBytes(email.attachments)
-
-        var result: [OutgoingAttachment.ID: Data] = [:]
-        for attachment in email.attachments {
-            let key = StagedAttachmentKey(
-                draftID: draftID,
-                attachmentID: attachment.id
-            )
-            guard let data = stagedAttachmentData[key] else {
-                throw OutgoingAttachmentError.unavailable
-            }
-            guard Int64(data.count) == attachment.byteCount else {
-                throw OutgoingAttachmentError.corrupt
-            }
-            result[attachment.id] = data
-        }
-        return result
-    }
-
-    private func recipients(for email: OutgoingEmail) -> [MessageRecipient] {
-        email.to.map { MessageRecipient(name: nil, email: $0, kind: "to") }
-            + email.cc.map { MessageRecipient(name: nil, email: $0, kind: "cc") }
-            + email.bcc.map { MessageRecipient(name: nil, email: $0, kind: "bcc") }
-    }
-
-    private func requirePreviewAccount(_ accountID: String) throws {
-        guard accountID == Self.accountID else {
-            throw ZenMailExplicitOperationError.accountNotFound
-        }
     }
 }
 #endif

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file provides shared Accessibility Support helpers and presentation primitives. The helpers keep repeated policy deterministic and testable without moving feature side effects into view code.
 
 import Accessibility
 import Foundation

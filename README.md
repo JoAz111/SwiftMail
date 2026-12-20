@@ -9,7 +9,7 @@
 
 <p align="center">
   <strong>Your inbox at the speed of your keyboard.</strong><br>
-  Gmail and Google Calendar in one native Mac app, optimized for Apple silicon.
+  Mail and calendar for Google and Microsoft accounts, optimized for Apple silicon.
 </p>
 
 <p align="center">
@@ -25,9 +25,9 @@
 
 ## How fast does it open?
 
-Our goal is a usable inbox in **half a Dock bounce**. SwiftMail loads mail straight from your Mac and checks Gmail in the background. Even if the Wi-Fi drops, you can search downloaded messages and keep writing.
+Our goal is a usable inbox in **half a Dock bounce**. SwiftMail loads mail straight from your Mac and checks for changes in the background. Even if the Wi-Fi drops, you can search downloaded messages and keep writing.
 
-With **10,000 conversations** saved on an Apple M1, SwiftMail drew the inbox and selected a message in **190.8 ms**. Reopening a cached message took **6.8 ms**.
+With **10,000 conversations** saved on an Apple M1, SwiftMail drew the inbox and selected a message in **146.5 ms**. Reopening a cached message took **6.8 ms**.
 
 <sub>Median times in offscreen tests with sample mail. These exclude the Dock animation and first visible frame. <a href="docs/benchmarks.md">How we measured</a></sub>
 
@@ -71,6 +71,7 @@ You’ll need an **Apple silicon Mac running macOS 26 or later** and Xcode. Swif
 
 1. [Build SwiftMail and try the sample inbox](docs/getting-started.md). Explore the app before connecting an account.
 2. [Connect Gmail](docs/google-setup.md) with your own Google Cloud project. Add [Google Calendar](docs/google-setup.md#connect-calendar) whenever you’re ready.
+3. [Connect Outlook or Microsoft 365](docs/microsoft-setup.md) with your Microsoft Entra application ID. Outlook support is experimental.
 
 Remote images load by default. To choose which messages can load them, turn off **Settings → General → Load remote images**. [More about your mail and privacy](docs/getting-started.md#protect-your-mail).
 
@@ -92,4 +93,4 @@ Remote images load by default. To choose which messages can load them, turn off 
 
 Created by [JoAz111](https://github.com/JoAz111) · [MIT license](LICENSE) · [Third-party notices](macos/Sources/ZenMailNative/Resources/ThirdPartyNotices/)
 
-[Mac design](docs/mac-design.md) · [Architecture](docs/ARCHITECTURE.md) · [Background checks](docs/benchmarks.md#background-verification) · [iPhone and Apple Watch](ios/)
+[Mac design](docs/mac-design.md) · [Architecture](docs/ARCHITECTURE.md) · [Background checks](docs/benchmarks.md#background-verification)

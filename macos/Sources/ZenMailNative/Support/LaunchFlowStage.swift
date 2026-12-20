@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file provides shared Launch Flow Stage helpers and presentation primitives. The helpers keep repeated policy deterministic and testable without moving feature side effects into view code.
 
 enum LaunchFlowStage: Equatable, Sendable {
     case resolvingOnboarding

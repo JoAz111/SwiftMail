@@ -40,12 +40,7 @@ struct MailSyncMapper {
                 preview = rawMessage.snippet?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             }
-            return (
-                raw: rawMessage,
-                parsed: parsed,
-                sanitizedHTML: sanitizedHTML,
-                preview: preview
-            )
+            return (raw: rawMessage, parsed: parsed, sanitizedHTML: sanitizedHTML, preview: preview)
         }
 
         guard let latest = mapped.max(by: { $0.parsed.date < $1.parsed.date }) else {
@@ -57,58 +52,40 @@ struct MailSyncMapper {
             .sorted(by: { $0.parsed.date < $1.parsed.date })
             .map { item in
                 MailSyncMessageSnapshot(
-                    gmailMessageID: item.raw.id,
-                    threadID: raw.id,
-                    rfcMessageID: item.parsed.rfcMessageID,
-                    inReplyTo: item.parsed.inReplyTo,
-                    references: item.parsed.references,
-                    senderName: item.parsed.sender.name,
+                    gmailMessageID: item.raw.id, threadID: raw.id,
+                    rfcMessageID: item.parsed.rfcMessageID, inReplyTo: item.parsed.inReplyTo,
+                    references: item.parsed.references, senderName: item.parsed.sender.name,
                     senderEmail: item.parsed.sender.email.isEmpty ? nil : item.parsed.sender.email,
-                    recipients: recipients(from: item.parsed),
-                    date: item.parsed.date,
+                    recipients: recipients(from: item.parsed), date: item.parsed.date,
                     subject: item.parsed.subject,
-                    bodyPreview: String(item.preview.prefix(240)),
-                    bodyHTML: item.parsed.html,
+                    bodyPreview: String(item.preview.prefix(240)), bodyHTML: item.parsed.html,
                     bodyText: item.preview.isEmpty ? nil : item.preview,
                     sanitizedHTML: item.sanitizedHTML,
-                    calendarInvite: item.parsed.calendarInvite,
-                    labels: item.raw.labelsForSync,
+                    calendarInvite: item.parsed.calendarInvite, labels: item.raw.labelsForSync,
                     contentHydrated: contentMode == .full && item.parsed.bodyAvailable
                 )
             }
         let attachments = mapped.flatMap { item in
             item.parsed.attachments.map { attachment in
                 MailSyncAttachmentSnapshot(
-                    gmailMessageID: item.raw.id,
-                    attachmentID: attachment.attachmentId,
-                    filename: attachment.filename,
-                    mimeType: attachment.mimeType,
-                    sizeBytes: Int64(attachment.size),
-                    contentID: attachment.contentID,
+                    gmailMessageID: item.raw.id, attachmentID: attachment.attachmentId,
+                    filename: attachment.filename, mimeType: attachment.mimeType,
+                    sizeBytes: Int64(attachment.size), contentID: attachment.contentID,
                     inline: attachment.isInline
                 )
             }
         }
 
         let unread = labels.contains("UNREAD")
-        let archived = !labels.contains("INBOX")
-            && !labels.contains("SENT")
-            && !labels.contains("DRAFT")
+        let archived = !labels.contains("INBOX") && !labels.contains("SENT") && !labels.contains("DRAFT")
 
         var snapshot = MailSyncThreadSnapshot(
-            accountID: accountID,
-            threadID: raw.id,
-            historyID: raw.historyId,
+            accountID: accountID, threadID: raw.id, historyID: raw.historyId,
             subject: latest.parsed.subject,
-            snippet: String(latest.preview.prefix(240)),
-            labels: labels,
+            snippet: String(latest.preview.prefix(240)), labels: labels,
             categories: CategoryMapper.displayCategories(labels: labels, aiCategory: nil),
-            unread: unread,
-            starred: labels.contains("STARRED"),
-            archived: archived,
-            lastMessageAt: latest.parsed.date,
-            messages: messages,
-            attachments: attachments
+            unread: unread, starred: labels.contains("STARRED"), archived: archived,
+            lastMessageAt: latest.parsed.date, messages: messages, attachments: attachments
         )
         snapshot.fetchEpoch = fetchEpoch
         return snapshot

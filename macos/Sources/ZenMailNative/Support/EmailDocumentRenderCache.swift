@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file provides shared Email Document Render Cache helpers and presentation primitives. The helpers keep repeated policy deterministic and testable without moving feature side effects into view code.
 
 import Foundation
 

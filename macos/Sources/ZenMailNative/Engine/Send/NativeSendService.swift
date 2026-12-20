@@ -66,7 +66,7 @@ enum NativeSendServiceError: Error, Equatable, LocalizedError {
 struct NativeSendService {
     static let reconciliationMetaKeyPrefix = MailPersistenceController.sentReconciliationMetaKeyPrefix
     static let draftReservationMetaKeyPrefix = MailPersistenceController.sentDraftReservationMetaKeyPrefix
-    private static let reconciliationMatchLimit = 2_000
+    static let reconciliationMatchLimit = 2_000
 
     struct ReconciliationMarker: Codable {
         var actionID: String?
@@ -79,21 +79,21 @@ struct NativeSendService {
         var draftCleanupComplete: String?
     }
 
-    private let persistence: MailPersistenceController
-    private let gmailServiceFactory: @Sendable (Account) -> any NativeGmailAccountService
-    private let onEvent: @Sendable (EngineEvent) -> Void
-    private let attachmentStagingStore: OutgoingAttachmentStagingStore
+    let persistence: MailPersistenceController
+    let gmailServiceFactory: @Sendable (Account) -> any NativeGmailAccountService
+    let onEvent: @Sendable (EngineEvent) -> Void
+    let attachmentStagingStore: OutgoingAttachmentStagingStore
     private let localSentInsert: @Sendable (
         String,
         SentMessageResult,
         [MessageRecipient],
         [String]
     ) throws -> Void
-    private let reconciliationMarkerWrite: @Sendable (String, String, String) throws -> Void
+    let reconciliationMarkerWrite: @Sendable (String, String, String) throws -> Void
     private let reserveDispatch: @Sendable (String, String?, String, String) throws -> Void
-    private let clearDispatch: @Sendable (String, String?, String) throws -> Void
-    private let tombstoneSentDraft: @Sendable (String, String) throws -> Void
-    private let mapper = MailSyncMapper()
+    let clearDispatch: @Sendable (String, String?, String) throws -> Void
+    let tombstoneSentDraft: @Sendable (String, String) throws -> Void
+    let mapper = MailSyncMapper()
 
     init(
         persistence: MailPersistenceController,
@@ -155,8 +155,7 @@ struct NativeSendService {
         let sender = try resolvedSender(for: email, account: account)
         var normalizedEmail = email
         normalizedEmail.fromIdentity = SendAsIdentity(
-            email: sender.address.value,
-            displayName: sender.displayName,
+            email: sender.address.value, displayName: sender.displayName,
             signatureHTML: sender.signatureHTML,
             isPrimary: sender.address.value == EmailAddress(account.email)?.value
         )
@@ -187,27 +186,41 @@ struct NativeSendService {
         )
         let draftID = normalizedEmail.draftID
         let markerKey = Self.reconciliationMetaKeyPrefix + built.rfcMessageID
-        var intent = ReconciliationMarker(
-            actionID: actionID,
-            draftID: draftID,
-            gmailMessageID: nil,
-            rfcMessageID: built.rfcMessageID,
-            status: "dispatching",
-            threadID: nil
+        let intent = ReconciliationMarker(
+            actionID: actionID, draftID: draftID, gmailMessageID: nil, rfcMessageID: built.rfcMessageID,
+            status: "dispatching", threadID: nil
         )
         let dispatchingMarkerValue = try reconciliationMarkerValue(intent)
         // This is the last durable boundary before any Gmail write request.
         // If it fails, no request is dispatched and the draft bytes remain.
         try reserveDispatch(account.id, draftID, markerKey, dispatchingMarkerValue)
 
-        let sent: GmailSentMessage
+        let sent = try await dispatch(built, via: service, account: account, email: normalizedEmail, key: markerKey)
+        // A decoded 2xx body is not sufficient proof of a confirmed send.
+        // Gmail's Message resource must carry nonblank canonical identifiers;
+        // otherwise dispatch occurred but its outcome is uncertain.
+        let validatedSent = try validateSentResponse(sent)
+        let resolvedThreadID = validatedSent.threadID
+        let result = SentMessageResult(
+            gmailMessageID: validatedSent.messageID, threadID: resolvedThreadID, date: built.date,
+            senderEmail: senderEmail, bodyHTML: normalizedEmail.bodyHTML,
+            subject: normalizedEmail.subject, rfcMessageID: built.rfcMessageID
+        )
+        await recordSent(result, account: account, email: normalizedEmail, built: built, service: service,
+                         intent: intent, markerKey: markerKey, tracksDraftCleanup: tracksDraftCleanup,
+                         allowImmediateDraftCleanup: allowImmediateDraftCleanup)
+        return result
+    }
+
+    private func dispatch(_ built: BuiltOutgoingMessage, via service: any NativeGmailSendService,
+                          account: Account, email: OutgoingEmail, key: String) async throws -> GmailSentMessage {
         do {
             // One immutable MIME payload, even if the remote draft changes during Undo.
-            sent = try await service.sendRawMessage(built.rawBase64URL, threadID: normalizedEmail.threadID)
+            return try await service.sendRawMessage(built.rawBase64URL, threadID: email.threadID)
         } catch {
             if isExplicitlySafeDispatchFailure(error) {
                 do {
-                    try clearDispatch(account.id, draftID, markerKey)
+                    try clearDispatch(account.id, email.draftID, key)
                 } catch {
                     ZenLog.send.error("safe send failure could not clear dispatch intent: \(String(describing: type(of: error)), privacy: .public)")
                 }
@@ -217,24 +230,18 @@ struct NativeSendService {
             // The queue must leave this dispatch for Sent reconciliation.
             throw ZenMailExplicitOperationError.reconciliationRequired
         }
-        // A decoded 2xx body is not sufficient proof of a confirmed send.
-        // Gmail's Message resource must carry nonblank canonical identifiers;
-        // otherwise dispatch occurred but its outcome is uncertain.
-        let validatedSent = try validateSentResponse(sent)
-        let resolvedThreadID = validatedSent.threadID
-        let result = SentMessageResult(
-            gmailMessageID: validatedSent.messageID,
-            threadID: resolvedThreadID,
-            date: built.date,
-            senderEmail: senderEmail,
-            bodyHTML: normalizedEmail.bodyHTML,
-            subject: normalizedEmail.subject,
-            rfcMessageID: built.rfcMessageID
-        )
+    }
 
+    /// Delivery is confirmed. Leave the recovery marker in place on any local failure.
+    private func recordSent(_ result: SentMessageResult, account: Account, email: OutgoingEmail,
+                            built: BuiltOutgoingMessage, service: any NativeGmailSendService,
+                            intent: ReconciliationMarker, markerKey: String, tracksDraftCleanup: Bool,
+                            allowImmediateDraftCleanup: Bool) async {
+        var intent = intent
+        let resolvedThreadID = result.threadID
         do {
             intent.status = "confirmed"
-            intent.gmailMessageID = validatedSent.messageID
+            intent.gmailMessageID = result.gmailMessageID
             intent.threadID = resolvedThreadID
             try reconciliationMarkerWrite(account.id, markerKey, reconciliationMarkerValue(intent))
         } catch {
@@ -242,29 +249,18 @@ struct NativeSendService {
             // still the only durable truth. Recovery will search by RFC id.
             ZenLog.send.error("confirmed send marker update failed; dispatch intent retained: \(String(describing: type(of: error)), privacy: .public)")
             onEvent(EngineEvent(
-                kind: .syncError,
-                accountID: account.id,
-                threadID: resolvedThreadID,
-                newCount: nil
+                kind: .syncError, accountID: account.id, threadID: resolvedThreadID, newCount: nil
             ))
-            return result
+            return
         }
         do {
-            try localSentInsert(
-                account.id,
-                result,
-                recipients(for: normalizedEmail),
-                built.references
-            )
+            try localSentInsert(account.id, result, recipients(for: email), built.references)
         } catch {
             ZenLog.send.error("Gmail confirmed send but local sent projection failed: \(String(describing: type(of: error)), privacy: .public)")
             onEvent(EngineEvent(
-                kind: .syncError,
-                accountID: account.id,
-                threadID: resolvedThreadID,
-                newCount: nil
+                kind: .syncError, accountID: account.id, threadID: resolvedThreadID, newCount: nil
             ))
-            return result
+            return
         }
         if tracksDraftCleanup {
             do {
@@ -272,9 +268,19 @@ struct NativeSendService {
                 try reconciliationMarkerWrite(account.id, markerKey, reconciliationMarkerValue(intent))
             } catch {
                 ZenLog.send.error("sent projection checkpoint failed; confirmed marker retained")
-                return result
+                return
             }
         }
+        await finishSentDraft(intent, account: account, service: service, markerKey: markerKey,
+                              thread: resolvedThreadID, tracksDraftCleanup: tracksDraftCleanup,
+                              allowImmediateDraftCleanup: allowImmediateDraftCleanup)
+    }
+
+    private func finishSentDraft(_ marker: ReconciliationMarker, account: Account, service: any NativeGmailSendService,
+                                 markerKey: String, thread resolvedThreadID: String, tracksDraftCleanup: Bool,
+                                 allowImmediateDraftCleanup: Bool) async {
+        let draftID = marker.draftID
+        var intent = marker
         do {
             var retainMarkerForDeferredCleanup = false
             if let draftID {
@@ -284,11 +290,7 @@ struct NativeSendService {
                 }
             }
             if tracksDraftCleanup, let draftID, !retainMarkerForDeferredCleanup {
-                try await cleanRemoteDrafts(
-                    draftID: draftID,
-                    account: account,
-                    service: service
-                )
+                try await cleanRemoteDrafts(draftID: draftID, account: account, service: service)
                 intent.draftCleanupComplete = "true"
                 try reconciliationMarkerWrite(account.id, markerKey, reconciliationMarkerValue(intent))
                 try completeLocalDraftCleanup(draftID: draftID, accountID: account.id)
@@ -303,17 +305,12 @@ struct NativeSendService {
         } catch {
             ZenLog.send.error("confirmed send reconciliation retained for retry: \(String(describing: type(of: error)), privacy: .public)")
             onEvent(EngineEvent(
-                kind: .syncError,
-                accountID: account.id,
-                threadID: resolvedThreadID,
-                newCount: nil
+                kind: .syncError, accountID: account.id, threadID: resolvedThreadID, newCount: nil
             ))
-            return result
+            return
         }
         onEvent(EngineEvent(
-            kind: .emailUpdated,
-            accountID: account.id,
-            threadID: resolvedThreadID,
+            kind: .emailUpdated, accountID: account.id, threadID: resolvedThreadID,
             newCount: nil
         ))
         do {
@@ -323,365 +320,8 @@ struct NativeSendService {
                 ZenLog.send.error("sent thread refresh failed: \(String(describing: type(of: error)), privacy: .public)")
             }
             onEvent(EngineEvent(
-                kind: .syncError,
-                accountID: account.id,
-                threadID: resolvedThreadID,
-                newCount: nil
+                kind: .syncError, accountID: account.id, threadID: resolvedThreadID, newCount: nil
             ))
         }
-        return result
-    }
-
-    func reconcilePendingSentMessages(account: Account) async throws {
-        let service = gmailServiceFactory(account)
-        for obligation in try persistence.metaValues(
-            accountID: account.id,
-            keyPrefix: Self.reconciliationMetaKeyPrefix
-        ) {
-            guard var marker = try? JSONDecoder().decode(
-                ReconciliationMarker.self,
-                from: Data(obligation.value.utf8)
-            )
-            else {
-                ZenLog.send.error("invalid sent-message reconciliation marker retained")
-                continue
-            }
-
-            guard marker.status == "confirmed" || marker.status == "dispatching" else {
-                ZenLog.send.error("unknown sent-message reconciliation status retained")
-                continue
-            }
-            var projectionComplete = marker.sentProjectionComplete == "true"
-            var cleanupComplete = marker.draftCleanupComplete == "true" || marker.draftID == nil
-            func checkpoint() throws {
-                marker.sentProjectionComplete = String(projectionComplete)
-                marker.draftCleanupComplete = String(cleanupComplete)
-                try reconciliationMarkerWrite(account.id, obligation.key, reconciliationMarkerValue(marker))
-            }
-
-            if !projectionComplete {
-                let snapshot: MailSyncThreadSnapshot?
-                if marker.status == "confirmed" {
-                    guard let gmailMessageID = marker.gmailMessageID,
-                          let threadID = marker.threadID else {
-                        ZenLog.send.error("incomplete confirmed-send marker retained")
-                        continue
-                    }
-                    let fetchEpoch = try persistence.beginSyncRead()
-                    do {
-                        let raw = try await service.fetchContentThread(id: threadID)
-                        let candidate = try mapper.snapshot(from: raw, accountID: account.id, fetchEpoch: fetchEpoch)
-                        snapshot = candidate.messages.contains { $0.gmailMessageID == gmailMessageID } ? candidate : nil
-                    } catch GmailServiceError.requestFailed(let failure) where failure.statusCode == 404 {
-                        // Gmail already confirmed delivery. A deleted conversation
-                        // has no Sent projection to recover.
-                        snapshot = nil
-                        projectionComplete = true
-                        try checkpoint()
-                    }
-                } else {
-                    guard let rfcMessageID = marker.rfcMessageID else {
-                        ZenLog.send.error("incomplete dispatching-send marker retained")
-                        continue
-                    }
-                    snapshot = try await exactSentSnapshot(
-                        rfcMessageID: rfcMessageID,
-                        accountID: account.id,
-                        service: service
-                    )
-                }
-                if let snapshot {
-                    guard try persistence.metaValue(accountID: account.id, key: obligation.key) == obligation.value else { continue }
-                    try persistence.upsertSyncedThread(snapshot)
-                    projectionComplete = true
-                    marker.threadID = snapshot.threadID
-                    try checkpoint()
-                }
-            }
-
-            // A transport interruption leaves a dispatch reservation, not proof of
-            // delivery. A missing Sent match may also mean indexing is delayed.
-            guard marker.status == "confirmed" || projectionComplete else { continue }
-            if !cleanupComplete, let draftID = marker.draftID {
-                try tombstoneSentDraft(account.id, draftID)
-                try await cleanRemoteDrafts(
-                    draftID: draftID,
-                    account: account,
-                    service: service
-                )
-                cleanupComplete = true
-                try checkpoint()
-            }
-
-            if projectionComplete && cleanupComplete {
-                if let draftID = marker.draftID {
-                    try completeLocalDraftCleanup(draftID: draftID, accountID: account.id)
-                }
-                try clearDispatch(account.id, marker.draftID, obligation.key)
-                if let resolvedThreadID = marker.threadID {
-                    onEvent(EngineEvent(
-                        kind: .emailUpdated,
-                        accountID: account.id,
-                        threadID: resolvedThreadID,
-                        newCount: nil
-                    ))
-                }
-            }
-        }
-    }
-
-    private func cleanRemoteDrafts(
-        draftID: String,
-        account: Account,
-        service: any NativeGmailAccountService
-    ) async throws {
-        if let draftService = service as? any NativeGmailDraftService,
-           let draft = try persistence.draftForRecovery(
-               accountID: account.id,
-               draftID: draftID
-           ) {
-            do {
-                _ = try await NativeZenMailEngine.cleanTerminalDraftsRemotely(
-                    draft,
-                    account: account,
-                    service: draftService,
-                    persistence: persistence
-                )
-                return
-            } catch is AttachmentUnavailable {
-                // Compatibility for partial test doubles. Production Gmail
-                // services implement the complete lookup and delete surface.
-            }
-        }
-    }
-
-    private func completeLocalDraftCleanup(draftID: String, accountID: String) throws {
-        try persistence.completeDraftTerminalRecovery(
-            accountID: accountID,
-            draftID: draftID,
-            deleteDisposition: .remoteAlreadyAbsent
-        )
-        try? attachmentStagingStore.removeDraft(accountID: accountID, draftID: draftID)
-    }
-
-    private func draftIDForCleanup(email: OutgoingEmail) -> String? {
-        email.draftID?.isEmpty == false ? email.draftID : nil
-    }
-
-    private func exactSentSnapshot(
-        rfcMessageID: String,
-        accountID: String,
-        service: any NativeGmailAccountService
-    ) async throws -> MailSyncThreadSnapshot? {
-        var candidateThreadIDs: Set<String> = []
-        var pageToken: String?
-        var seenPageTokens: Set<String> = []
-        repeat {
-            let page = try await service.listRawThreadPage(
-                labelIDs: [],
-                maxResults: nil,
-                pageToken: pageToken,
-                query: "rfc822msgid:\(rfcMessageID)",
-                includeSpamTrash: true
-            )
-            guard candidateThreadIDs.count + page.threads.count
-                    < Self.reconciliationMatchLimit else {
-                throw ZenMailExplicitOperationError.reconciliationRequired
-            }
-            for summary in page.threads {
-                guard !summary.id.isEmpty else {
-                    throw ZenMailExplicitOperationError.reconciliationRequired
-                }
-                candidateThreadIDs.insert(summary.id)
-            }
-            if let nextPageToken = page.nextPageToken {
-                guard !nextPageToken.isEmpty,
-                      seenPageTokens.insert(nextPageToken).inserted else {
-                    throw ZenMailExplicitOperationError.reconciliationRequired
-                }
-                pageToken = nextPageToken
-            } else {
-                pageToken = nil
-            }
-        } while pageToken != nil
-
-        var exact: [MailSyncThreadSnapshot] = []
-        for threadID in candidateThreadIDs.sorted() {
-            let fetchEpoch = try persistence.beginSyncRead()
-            let rawThread = try await service.fetchContentThread(id: threadID)
-            let candidate = try mapper.snapshot(from: rawThread, accountID: accountID, fetchEpoch: fetchEpoch)
-            if candidate.messages.contains(where: {
-                $0.rfcMessageID == rfcMessageID && $0.labels.contains("SENT")
-            }) {
-                exact.append(candidate)
-            }
-        }
-        return exact.sorted { $0.threadID < $1.threadID }.first
-    }
-
-    /// Resolves view/operation transport data into the only sender type the
-    /// MIME builder accepts. The account address is authenticated by OAuth;
-    /// aliases are authenticated only by the account-scoped Send-As cache.
-    private func resolvedSender(
-        for email: OutgoingEmail,
-        account: Account
-    ) throws -> AuthenticatedSender {
-        guard let accountAddress = EmailAddress(account.email) else {
-            throw NativeSendServiceError.unavailableFromIdentity
-        }
-        let requestedAddress: EmailAddress
-        if let requestedIdentity = email.fromIdentity {
-            guard let parsed = EmailAddress(requestedIdentity.email) else {
-                throw NativeSendServiceError.unavailableFromIdentity
-            }
-            requestedAddress = parsed
-        } else {
-            requestedAddress = accountAddress
-        }
-        let identities = try persistence.identities(accountID: account.id)
-        if requestedAddress == accountAddress {
-            if let canonical = identities.first(where: {
-                EmailAddress($0.email) == accountAddress
-            }) {
-                let canonicalDisplayName = canonical.displayName?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                return AuthenticatedSender(
-                    address: accountAddress,
-                    displayName: canonicalDisplayName?.isEmpty == false
-                        ? canonicalDisplayName
-                        : account.displayName,
-                    signatureHTML: canonical.signatureHTML
-                )
-            }
-            return try Self.authenticatedAccountSender(for: account)
-        }
-        guard let canonical = identities.first(where: {
-            EmailAddress($0.email) == requestedAddress
-        }) else {
-            throw NativeSendServiceError.unavailableFromIdentity
-        }
-        return AuthenticatedSender(
-            address: requestedAddress,
-            displayName: canonical.displayName,
-            signatureHTML: canonical.signatureHTML
-        )
-    }
-
-    static func authenticatedAccountSender(for account: Account) throws -> AuthenticatedSender {
-        guard let address = EmailAddress(account.email) else {
-            throw NativeSendServiceError.unavailableFromIdentity
-        }
-        return AuthenticatedSender(
-            address: address,
-            displayName: account.displayName,
-            signatureHTML: ""
-        )
-    }
-
-    private func sendService(for account: Account) throws -> any NativeGmailSendService {
-        let service = gmailServiceFactory(account)
-        guard let sendService = service as? any NativeGmailSendService else {
-            throw NativeZenMailEngineError.customGmailServiceFactoryRequiresExplicitSendService
-        }
-        return sendService
-    }
-
-    private func existingReferences(for email: OutgoingEmail, accountID: String) throws -> [String] {
-        guard let threadID = email.threadID else {
-            return []
-        }
-        let messages = try persistence.messageProjection(accountID: accountID, threadID: threadID)
-        return Self.referenceAncestors(
-            for: email.replyToRFCMessageID,
-            in: messages
-        )
-    }
-
-    /// RFC reply ancestry must follow the message the user selected, not the
-    /// newest message in the Gmail conversation. The MIME builder appends the
-    /// selected parent's Message-ID after these ancestors.
-    static func referenceAncestors(
-        for replyToRFCMessageID: String?,
-        in messages: [MailMessage]
-    ) -> [String] {
-        guard let replyToRFCMessageID else {
-            return messages.last?.references ?? []
-        }
-        guard let parent = messages.first(where: {
-            $0.rfcMessageID == replyToRFCMessageID
-                || $0.id == replyToRFCMessageID
-                || $0.gmailMessageID == replyToRFCMessageID
-        }) else {
-            return []
-        }
-        if !parent.references.isEmpty {
-            return parent.references
-        }
-        return parent.inReplyTo.map { [$0] } ?? []
-    }
-
-    private func recipients(for email: OutgoingEmail) -> [MessageRecipient] {
-        email.to.map { MessageRecipient(name: nil, email: $0, kind: "to") }
-            + email.cc.map { MessageRecipient(name: nil, email: $0, kind: "cc") }
-            + email.bcc.map { MessageRecipient(name: nil, email: $0, kind: "bcc") }
-    }
-
-    private func isExplicitlySafeDispatchFailure(_ error: any Error) -> Bool {
-        if let engineError = error as? NativeZenMailEngineError,
-           engineError == .customGmailServiceFactoryRequiresExplicitDraftService {
-            // This capability guard runs after the durable reservation but
-            // before updateDraft/sendDraft or any fallback send can start.
-            return true
-        }
-        guard let gmailError = error as? GmailServiceError else { return false }
-        switch gmailError {
-        case .missingAccount, .missingTokens, .tokenLookupFailed,
-             .invalidMaxResults, .invalidBatchModifyMessageCount,
-             .invalidRequest, .reauthRequired:
-            // These failures are generated before a valid Gmail write can be
-            // accepted, so retrying does not risk duplicating a message.
-            return true
-        case .requestFailed(let failure):
-            // An explicit 4xx response rejected the write. Server responses,
-            // transports, malformed payloads, cancellation, decoding errors,
-            // and unknown/custom errors all remain uncertain by default.
-            return (400...499).contains(failure.statusCode)
-        case .transportFailed, .invalidPayload:
-            return false
-        }
-    }
-
-    private func validateSentResponse(
-        _ sent: GmailSentMessage
-    ) throws -> (messageID: String, threadID: String) {
-        let messageID = sent.id.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !messageID.isEmpty, messageID == sent.id else {
-            throw GmailServiceError.invalidPayload("send response has invalid message id")
-        }
-        guard let rawThreadID = sent.threadId else {
-            throw GmailServiceError.invalidPayload("send response is missing thread id")
-        }
-        let threadID = rawThreadID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !threadID.isEmpty, threadID == rawThreadID else {
-            throw GmailServiceError.invalidPayload("send response has invalid thread id")
-        }
-        return (messageID, threadID)
-    }
-
-    private func reconciliationMarkerValue(_ marker: ReconciliationMarker) throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: try encoder.encode(marker), as: UTF8.self)
-    }
-
-    private func refreshThread(
-        id: String,
-        accountID: String,
-        service: any NativeGmailSendService
-    ) async throws {
-        let fetchEpoch = try persistence.beginSyncRead()
-        let rawThread = try await service.fetchContentThread(id: id)
-        let snapshot = try mapper.snapshot(from: rawThread, accountID: accountID, fetchEpoch: fetchEpoch)
-        try persistence.upsertSyncedThread(snapshot)
     }
 }

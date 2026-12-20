@@ -10,6 +10,11 @@ struct GmailRawThreadPage: Decodable, Equatable, Sendable {
     let nextPageToken: String?
     let threads: [GmailRawThreadSummary]
 
+    init(nextPageToken: String?, threads: [GmailRawThreadSummary]) {
+        self.nextPageToken = nextPageToken
+        self.threads = threads
+    }
+
     enum CodingKeys: String, CodingKey {
         case nextPageToken
         case threads
@@ -37,7 +42,7 @@ struct GmailRawThread: Decodable, Equatable, Sendable {
 struct GmailRawMessage: Decodable, Equatable, Sendable {
     let id: String
     let threadId: String?
-    private let rawLabelIds: [String]?
+    let rawLabelIds: [String]?
     let internalDate: String?
     let snippet: String?
     let payload: GmailRawMessagePart?
@@ -160,6 +165,12 @@ struct GmailSentMessage: Decodable, Equatable, Sendable {
     let id: String
     let threadId: String?
     let labelIds: [String]
+
+    init(id: String, threadId: String?, labelIds: [String]) {
+        self.id = id
+        self.threadId = threadId
+        self.labelIds = labelIds
+    }
 
     enum CodingKeys: String, CodingKey {
         case id

@@ -114,5 +114,5 @@
       "translucency": {"enabled": true, "value": 0.1}
     }
   ],
-  "supported-platforms": {"circles": ["watchOS"], "squares": "shared"}
+  "supported-platforms": {"squares": "shared"}
 }

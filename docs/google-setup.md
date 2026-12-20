@@ -26,7 +26,7 @@ No audience guarantees permanent sign-in. Revoking access, changing a Google pas
 
 ### More than one Google account
 
-Repeat the setup with each account as creator of its own project. In **Settings → Accounts → Add Account**, enter that project's ID. For an existing mailbox, use **Google settings → Reconnect with Google**. A project change or toggling IDLE requires fresh consent. Signing in with a different Google identity during reconnect leaves the existing grant in place. If Google reports `client_user_mismatch`, check which account created the Personal application. To withdraw an earlier wider grant, revoke the app in your Google Account and reconnect with listening off.
+Repeat the setup with each account as creator of its own project. In **Settings → Accounts → Add Account**, enter that project's ID. For an existing mailbox, use **Account settings → Reconnect with Google**. A project change or toggling IDLE requires fresh consent. Signing in with a different Google identity during reconnect leaves the existing grant in place. If Google reports `client_user_mismatch`, check which account created the Personal application. To withdraw an earlier wider grant, revoke the app in your Google Account and reconnect with listening off.
 
 Older builds used `ZENMAIL_CLIENT_ID` or the ignored `macos/.google-client-id` file at packaging time. Keep the original ID available for legacy grants until the first successful refresh or reconnect. Only debug packages accept these defaults. Release packaging ignores both sources and checks the app for a bundled Google callback scheme. Enter each ID in the app. For a legacy account, refresh it in your private debug build first or reconnect with the original ID.
 
@@ -35,9 +35,9 @@ Older builds used `ZENMAIL_CLIENT_ID` or the ignored `macos/.google-client-id` f
 Calendar is optional for each account. Mail keeps its existing access until you choose to reconnect.
 
 1. In the Google Cloud project that owns the mailbox's OAuth client, enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com).
-2. In SwiftMail choose **Calendar** (⌘2), then **Connect calendar** beside the account. For a new account, turn on **Use Google Calendar** when you add it. If the account predates per-account client IDs, enter the original client ID in **Settings → Accounts → Google settings** and reconnect there.
+2. In SwiftMail choose **Calendar** (⌘2), then **Connect calendar** beside the account. For a new account, turn on **Use Google Calendar** when you add it. If the account predates per-account client IDs, enter the original client ID in **Settings → Accounts → Account settings** and reconnect there.
 3. Review the account and permissions in Google's consent screen. SwiftMail asks for the existing mail permissions plus [read access to the calendar list and read/write access to events](https://developers.google.com/workspace/calendar/api/auth) (`calendar.calendarlist.readonly` and `calendar.events`). Grant both Calendar permissions to complete the reconnect.
-4. Repeat for other accounts. Check or uncheck calendars in the sidebar to control what appears together. Hiding a calendar only changes this Mac's view. To stop using Calendar with an account, disable **Use Google Calendar** in Google settings and reconnect. To revoke an existing Google authorization, remove that connection in your Google Account, then reconnect mail.
+4. Repeat for other accounts. Check or uncheck calendars in the sidebar to control what appears together. Hiding a calendar only changes this Mac's view. To stop using Calendar with an account, disable **Use Google Calendar** in Account settings and reconnect. To revoke an existing Google authorization, remove that connection in your Google Account, then reconnect mail.
 
 ### Using Calendar
 
@@ -47,7 +47,9 @@ Once you’ve opened Calendar and connected the mailbox, open a conversation and
 
 Hover over an empty slot to preview the start time. Click or drag a range to prepare an event. Set the end time directly or choose 15 minutes, 30 minutes, 1 hour or 2 hours. Dragging an existing editable event opens its proposed time for review. **N** opens the editor from the keyboard. Check the destination calendar and guest addresses before saving. Google can [send invitations and updates](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert) to guests. Responding to an invitation sends your answer. Edits and deletions on recurring events affect the selected occurrence. For series-wide changes, open the event in Google Calendar.
 
-Calendar keeps the current date range in memory. It checks for changes when you open it, return to the active window or refresh, and every five minutes while active. Mail's IMAP connection only signals mail changes. Calendar writes require a connection. If someone else changes the same event, [Google's version check](https://developers.google.com/workspace/calendar/api/guides/version-resources) prevents a stale edit. Copy any unsaved notes, close the editor and refresh before trying again.
+SwiftMail keeps calendar events and pending changes in the mail database on your Mac. It checks for updates while running, including after wake or reconnect. Press **⌘R** to refresh. Mail’s IMAP listener only signals mail changes.
+
+Offline edits appear as pending. If someone else edits the event, [Google’s version check](https://developers.google.com/workspace/calendar/api/guides/version-resources) prevents a stale overwrite. Choose **Review change** to inspect the local copy before discarding it. The server copy remains available.
 
 ## Delivery
 

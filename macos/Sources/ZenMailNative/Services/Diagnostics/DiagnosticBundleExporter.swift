@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file defines the Diagnostic Bundle Exporter service boundary. It owns integration with native frameworks or external services and keeps those side effects out of SwiftUI views and observable stores.
 
 import Foundation
 
@@ -126,64 +124,11 @@ actor DiagnosticBundleExporter: DiagnosticsExporting {
             throw DiagnosticBundleExportError.preparationFailed
         }
 
-        let rawLogs: [String]
-        do {
-            rawLogs = try logReader.entries(since: generatedAt.addingTimeInterval(-900))
-        } catch {
-            throw DiagnosticBundleExportError.logReadFailed
-        }
-        let logs = rawLogs.compactMap(DiagnosticExportRedaction.sanitizeLogEntry)
-        let logsData = Data((logs.isEmpty ? "" : logs.joined(separator: "\n") + "\n").utf8)
-        let logsURL = stagingDirectory.appending(path: "logs.txt")
-        do {
-            try logsData.write(to: logsURL, options: .atomic)
-            try secureFile(logsURL)
-        } catch {
-            throw DiagnosticBundleExportError.stagingFailed
-        }
-
-        let diagnosticsDirectory = stagingDirectory.appending(path: "diagnostics", directoryHint: .isDirectory)
-        do {
-            try prepareSecureDirectory(diagnosticsDirectory)
-        } catch {
-            throw DiagnosticBundleExportError.stagingFailed
-        }
-        let snapshots: [URL]
-        do {
-            snapshots = try await payloadReader.snapshot(into: diagnosticsDirectory)
-        } catch {
-            throw DiagnosticBundleExportError.snapshotFailed
-        }
-        let validatedSnapshots: [URL]
-        do {
-            // Validate the complete set before reading, chmodding, or removing
-            // any candidate so one faulty URL cannot partially mutate sources.
-            validatedSnapshots = try snapshots.map {
-                try validatedSnapshotURL($0, inside: diagnosticsDirectory)
-            }
-        } catch {
-            throw DiagnosticBundleExportError.snapshotFailed
-        }
-        var approvedNames: [String] = []
-        var omittedCount = 0
-        do {
-            for snapshot in validatedSnapshots {
-                let data = try Data(contentsOf: snapshot)
-                if DiagnosticExportRedaction.isSafeDiagnosticJSON(data) {
-                    approvedNames.append(snapshot.lastPathComponent)
-                    try secureFile(snapshot)
-                } else {
-                    omittedCount += 1
-                    try fileManager.removeItem(at: snapshot)
-                }
-            }
-        } catch {
-            throw DiagnosticBundleExportError.snapshotFailed
-        }
-
+        let logCount = try stageLogs(in: stagingDirectory, generatedAt: generatedAt)
+        let (approvedNames, omittedCount) = try await stageDiagnostics(in: stagingDirectory)
         let metadata = metadataProvider.metadata(
             generatedAt: generatedAt,
-            logEntryCount: logs.count,
+            logEntryCount: logCount,
             diagnosticFileNames: approvedNames.map { URL(fileURLWithPath: $0).lastPathComponent },
             omittedDiagnosticFileCount: omittedCount
         )
@@ -274,134 +219,65 @@ actor DiagnosticBundleExporter: DiagnosticsExporting {
             }
         }
     }
-}
 
-enum DiagnosticExportRedaction {
-    private static let forbiddenFields: Set<String> = [
-        "email", "subject", "body", "token", "callback", "license", "threadid", "messageid", "attachmentid",
-    ]
-    private static let neutralValues: Set<String> = ["[redacted]", "[email]", "[token]", "[url]", "[path]"]
+    private func stageLogs(in stagingDirectory: URL, generatedAt: Date) throws -> Int {
+        let rawLogs: [String]
+        do {
+            rawLogs = try logReader.entries(since: generatedAt.addingTimeInterval(-900))
+        } catch {
+            throw DiagnosticBundleExportError.logReadFailed
+        }
+        let logs = rawLogs.compactMap(DiagnosticExportRedaction.sanitizeLogEntry)
+        let logsData = Data((logs.isEmpty ? "" : logs.joined(separator: "\n") + "\n").utf8)
+        let logsURL = stagingDirectory.appending(path: "logs.txt")
+        do {
+            try logsData.write(to: logsURL, options: .atomic)
+            try secureFile(logsURL)
+        } catch {
+            throw DiagnosticBundleExportError.stagingFailed
+        }
+        return logs.count
+    }
 
-    static func sanitizeLogEntry(_ entry: String) -> String? {
-        let initiallySanitized = ZenLogRedaction.sanitize(entry)
-        guard !hasUnsafeForbiddenAssignment(initiallySanitized) else { return nil }
-        var result = ""
-        var index = initiallySanitized.startIndex
-        while index < initiallySanitized.endIndex {
-            if initiallySanitized[index].isWhitespace {
-                result.append(initiallySanitized[index])
-                initiallySanitized.formIndex(after: &index)
-                continue
+    private func stageDiagnostics(in stagingDirectory: URL) async throws -> ([String], Int) {
+        let diagnosticsDirectory = stagingDirectory.appending(path: "diagnostics", directoryHint: .isDirectory)
+        do {
+            try prepareSecureDirectory(diagnosticsDirectory)
+        } catch {
+            throw DiagnosticBundleExportError.stagingFailed
+        }
+        let snapshots: [URL]
+        do {
+            snapshots = try await payloadReader.snapshot(into: diagnosticsDirectory)
+        } catch {
+            throw DiagnosticBundleExportError.snapshotFailed
+        }
+        let validatedSnapshots: [URL]
+        do {
+            // Validate the complete set before reading, chmodding, or removing
+            // any candidate so one faulty URL cannot partially mutate sources.
+            validatedSnapshots = try snapshots.map {
+                try validatedSnapshotURL($0, inside: diagnosticsDirectory)
             }
-            let start = index
-            while index < initiallySanitized.endIndex, !initiallySanitized[index].isWhitespace {
-                initiallySanitized.formIndex(after: &index)
+        } catch {
+            throw DiagnosticBundleExportError.snapshotFailed
+        }
+        var approvedNames: [String] = []
+        var omittedCount = 0
+        do {
+            for snapshot in validatedSnapshots {
+                let data = try Data(contentsOf: snapshot)
+                if DiagnosticExportRedaction.isSafeDiagnosticJSON(data) {
+                    approvedNames.append(snapshot.lastPathComponent)
+                    try secureFile(snapshot)
+                } else {
+                    omittedCount += 1
+                    try fileManager.removeItem(at: snapshot)
+                }
             }
-            result += sanitizeToken(String(initiallySanitized[start..<index]))
+        } catch {
+            throw DiagnosticBundleExportError.snapshotFailed
         }
-        return containsForbiddenValue(result) ? nil : result
-    }
-
-    static func isSafeDiagnosticJSON(_ data: Data) -> Bool {
-        guard let object = try? JSONSerialization.jsonObject(with: data) else { return false }
-        return isSafeJSONValue(object)
-    }
-
-    private static func sanitizeToken(_ token: String) -> String {
-        if let separator = token.firstIndex(where: { $0 == "=" || $0 == ":" }) {
-            let key = normalizedField(String(token[..<separator]))
-            if forbiddenFields.contains(key) {
-                let prefix = token[...separator]
-                let value = String(token[token.index(after: separator)...])
-                if neutralValues.contains(value.lowercased()) { return token }
-                return "\(prefix)[redacted]"
-            }
-        }
-        if token.contains("://") { return "[url]" }
-        if containsAbsolutePathToken(token) { return "[path]" }
-        return token
-    }
-
-    private static func containsForbiddenValue(_ text: String) -> Bool {
-        if ZenLogRedaction.containsSensitiveValue(text) { return true }
-        return text.split(whereSeparator: \.isWhitespace).contains { substring in
-            let token = String(substring)
-            if token.contains("://") || containsAbsolutePathToken(token) { return true }
-            guard let separator = token.firstIndex(where: { $0 == "=" || $0 == ":" }),
-                  forbiddenFields.contains(normalizedField(String(token[..<separator])))
-            else { return false }
-            return !neutralValues.contains(String(token[token.index(after: separator)...]).lowercased())
-        }
-    }
-
-    private static func normalizedField(_ field: String) -> String {
-        field.lowercased().filter { $0.isLetter || $0.isNumber }
-    }
-
-    /// A forbidden assignment can contain arbitrary mail content, including
-    /// whitespace. Unless its value is already a neutral marker, omit the
-    /// whole entry rather than guessing where the value ends.
-    private static func hasUnsafeForbiddenAssignment(_ text: String) -> Bool {
-        for delimiter in text.indices where text[delimiter] == "=" || text[delimiter] == ":" {
-            var keyEnd = delimiter
-            while keyEnd > text.startIndex {
-                let previous = text.index(before: keyEnd)
-                let character = text[previous]
-                guard character.isWhitespace || "\"'])}".contains(character) else { break }
-                keyEnd = previous
-            }
-            var keyStart = keyEnd
-            while keyStart > text.startIndex {
-                let previous = text.index(before: keyStart)
-                let character = text[previous]
-                guard character.isLetter || character.isNumber || character == "_" || character == "-" else { break }
-                keyStart = previous
-            }
-            guard forbiddenFields.contains(normalizedField(String(text[keyStart..<keyEnd]))) else { continue }
-
-            var valueStart = text.index(after: delimiter)
-            while valueStart < text.endIndex, text[valueStart].isWhitespace {
-                text.formIndex(after: &valueStart)
-            }
-            if !hasNeutralValuePrefix(text[valueStart...]) { return true }
-        }
-        return false
-    }
-
-    private static func hasNeutralValuePrefix(_ value: Substring) -> Bool {
-        var candidate = value
-        if let first = candidate.first, "\"'".contains(first) { candidate = candidate.dropFirst() }
-        for marker in neutralValues where candidate.lowercased().hasPrefix(marker) {
-            let boundary = candidate.index(candidate.startIndex, offsetBy: marker.count)
-            guard boundary < candidate.endIndex else { return true }
-            let character = candidate[boundary]
-            if character.isWhitespace || "\"',;)]}".contains(character) { return true }
-        }
-        return false
-    }
-
-    private static func isSafeJSONValue(_ value: Any) -> Bool {
-        if let dictionary = value as? [String: Any] {
-            return dictionary.allSatisfy { key, nested in
-                !forbiddenFields.contains(normalizedField(key)) && isSafeJSONValue(nested)
-            }
-        }
-        if let array = value as? [Any] { return array.allSatisfy(isSafeJSONValue) }
-        if let string = value as? String {
-            return !ZenLogRedaction.containsSensitiveValue(string)
-                && !hasUnsafeForbiddenAssignment(string)
-                && !string.contains("://")
-                && !containsAbsolutePathToken(string)
-        }
-        return true
-    }
-
-    private static func containsAbsolutePathToken(_ value: String) -> Bool {
-        value.indices.contains { index in
-            guard value[index] == "/" else { return false }
-            guard index > value.startIndex else { return true }
-            let previous = value[value.index(before: index)]
-            return !(previous.isLetter || previous.isNumber || previous == "_" || previous == "-" || previous == ".")
-        }
+        return (approvedNames, omittedCount)
     }
 }

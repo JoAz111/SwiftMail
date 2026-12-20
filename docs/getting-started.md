@@ -1,6 +1,6 @@
 # SwiftMail on your Mac
 
-SwiftMail is free and open source. You build your own copy on a Mac with **Apple silicon and macOS 26 or later**. You can explore a sample inbox before giving SwiftMail access to Gmail.
+SwiftMail is free and open source. You build your own copy on a Mac with **Apple silicon and macOS 26 or later**. You can explore a sample inbox before connecting an account.
 
 ## Get the source
 
@@ -42,23 +42,25 @@ SIGN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db" \
 open macos/.build/SwiftMail.app
 ```
 
-This build is for your Mac. Keep your signing keys and Google credentials private. For interactive development, `./script/build_and_run.sh` builds a debug copy and stops any running process named `ZenMailNative` before launch.
+This build is for your Mac. Keep your signing keys and account credentials private. For interactive development, `./script/build_and_run.sh` builds a debug copy and stops any running process named `ZenMailNative` before launch.
 
 ## Connect your accounts
+
+For Outlook.com or Microsoft 365, follow [Connect Outlook](microsoft-setup.md). For Gmail, use the steps below.
 
 1. Follow the [Google setup guide](google-setup.md) to create your own Google Cloud project and OAuth client. A Personal project lets only its creator sign in.
 2. Paste the client ID into SwiftMail at sign-in or in **Settings → Accounts**. Sign in with Google in the system window. SwiftMail needs neither your password nor a client secret.
 3. To see your schedule alongside mail, [connect Google Calendar](google-setup.md#connect-calendar). Choose which calendars to show in the sidebar.
 4. For faster mail alerts while SwiftMail is running, you can enable **Listen for new mail with IMAP IDLE**. Google requires full mail permission for this option. SwiftMail uses a read-only connection to check for changes. Leave it off for periodic checks with narrower permissions.
 
-The [offscreen checks](benchmarks.md) use sample data. A live Google sign-in and real delivery timing still need verification on this build.
+The [offscreen checks](benchmarks.md) use sample data. Live provider sign-in and real delivery timing still need verification on this build.
 
 ## Protect your mail
 
 - **Remote images** load by default in the reader and Zen Mode. This can tell senders your IP address and when you opened a message. Turn off **Settings → General → Load remote images** to choose per message.
-- **Local data** includes cached mail, attachments, drafts and queued actions. Sign-in tokens live in Keychain. Optional summaries and classification use Apple’s on-device models. **Check sender domain age** is off by default. Enabling it sends domains to a registration lookup service.
-- **Outbox** shows queued mail, delivery problems and the last 20 confirmed sends. Open **Message → Outbox** to cancel a pending message for editing. If delivery is uncertain, check Gmail’s Sent folder first. Restoring a message stops automatic checks and resending can create a duplicate.
-- **Drafts** saved only on this Mac may differ from the copy in Gmail. Review both before deleting either. SwiftMail sends the copy you reviewed locally.
+- **Local data** includes cached mail, calendars, attachments, drafts and queued changes. Sign-in tokens live in Keychain. Optional summaries and classification use Apple’s on-device models. **Check sender domain age** is off by default. Enabling it sends domains to a registration lookup service.
+- **Outbox** shows queued mail, delivery problems and the last 20 confirmed sends. Open **Message → Outbox** to cancel a pending message for editing. If delivery is uncertain, check the account’s Sent folder first. Restoring a message stops automatic checks and resending can create a duplicate.
+- **Drafts** in Outlook stay on this Mac while you compose. For Gmail, review the local and remote copies if they differ. SwiftMail sends the copy you reviewed locally.
 - **Account removal** waits for pending work. It clears private previews and keeps files you saved to Downloads. Review any diagnostics archive before sharing it.
 
 ## Update SwiftMail

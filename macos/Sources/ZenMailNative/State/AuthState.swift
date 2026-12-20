@@ -174,7 +174,7 @@ final class AuthState {
             if let access { req = try await engine.startOAuth(access: access) }
             else { req = try await engine.startOAuth() }
             guard let url = URL(string: req.authURL) else {
-                lastError = "Couldn’t start Google sign-in. Try again."
+                lastError = "Couldn’t start sign-in. Try again."
                 return false
             }
             let callback = try await authenticate(url, req.callbackScheme)
@@ -192,7 +192,7 @@ final class AuthState {
             return false
         } catch {
             ZenLog.auth.error("sign-in failed: \(String(describing: type(of: error)), privacy: .public)")
-            lastError = "Couldn’t sign in with Google. Try again."
+            lastError = "Couldn’t sign in. Check your client ID and account permissions."
             return false
         }
     }

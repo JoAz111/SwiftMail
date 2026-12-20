@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file defines the Command Palette Models domain value types used across the native engine and UI. These types describe state and contracts; network and persistence behavior belongs to the surrounding services.
 
 import Foundation
 
@@ -56,22 +54,15 @@ enum CommandPaletteModel {
     ) -> [CommandPaletteItem] {
         var items = Mailbox.allCases.map { mailbox in
             CommandPaletteItem(
-                id: "mailbox.\(mailbox.rawValue)",
-                title: "Go to \(mailbox.title)",
-                subtitle: nil,
-                systemImage: mailbox.systemImage,
-                action: .navigation(.mailbox(mailbox)),
+                id: "mailbox.\(mailbox.rawValue)", title: "Go to \(mailbox.title)", subtitle: nil,
+                systemImage: mailbox.systemImage, action: .navigation(.mailbox(mailbox)),
                 isEnabled: true
             )
         }
         if accountID != nil {
             items.append(CommandPaletteItem(
-                id: "navigation.outbox",
-                title: "Open Outbox",
-                subtitle: "Queued and recent sends",
-                systemImage: "tray.and.arrow.up",
-                action: .navigation(.outbox),
-                isEnabled: true
+                id: "navigation.outbox", title: "Open Outbox", subtitle: "Queued and recent sends",
+                systemImage: "tray.and.arrow.up", action: .navigation(.outbox), isEnabled: true
             ))
         }
         items.append(contentsOf: accounts.map { account in
@@ -80,60 +71,35 @@ enum CommandPaletteModel {
                 title: "Switch to \(account.displayName ?? account.email)",
                 subtitle: account.id == accountID ? "Current account" : account.email,
                 systemImage: "person.crop.circle",
-                action: .navigation(.account(account.id)),
-                isEnabled: account.id != accountID
+                action: .navigation(.account(account.id)), isEnabled: account.id != accountID
             )
         })
         items.append(CommandPaletteItem(
-            id: "navigation.settings",
-            title: "Open Settings",
-            subtitle: nil,
-            systemImage: "gearshape",
-            action: .navigation(.settings),
-            isEnabled: true
+            id: "navigation.settings", title: "Open Settings", subtitle: nil, systemImage: "gearshape",
+            action: .navigation(.settings), isEnabled: true
         ))
         items.append(CommandPaletteItem(
-            id: "navigation.compose",
-            title: "Compose",
-            subtitle: "New message",
-            systemImage: "square.and.pencil",
-            action: .navigation(.compose),
-            isEnabled: true
+            id: "navigation.compose", title: "Compose", subtitle: "New message",
+            systemImage: "square.and.pencil", action: .navigation(.compose), isEnabled: true
         ))
 
         if let accountID, let threadID {
             items.append(contentsOf: [
                 operationItem(
-                    id: "archiveThread",
-                    title: "Archive thread",
-                    systemImage: "archivebox",
-                    accountID: accountID,
-                    threadID: threadID,
-                    isEnabled: canArchiveCurrentThread
+                    id: "archiveThread", title: "Archive thread", systemImage: "archivebox",
+                    accountID: accountID, threadID: threadID, isEnabled: canArchiveCurrentThread
                 ),
                 operationItem(
-                    id: "snoozeThread",
-                    title: "Snooze thread",
-                    systemImage: "clock",
-                    accountID: accountID,
-                    threadID: threadID,
-                    isEnabled: true
+                    id: "snoozeThread", title: "Snooze thread", systemImage: "clock",
+                    accountID: accountID, threadID: threadID, isEnabled: true
                 ),
                 operationItem(
-                    id: "markUnread",
-                    title: "Mark thread unread",
-                    systemImage: "envelope.badge",
-                    accountID: accountID,
-                    threadID: threadID,
-                    isEnabled: true
+                    id: "markUnread", title: "Mark thread unread", systemImage: "envelope.badge",
+                    accountID: accountID, threadID: threadID, isEnabled: true
                 ),
                 operationItem(
-                    id: "applyLabel",
-                    title: "Manage labels",
-                    systemImage: "tag",
-                    accountID: accountID,
-                    threadID: threadID,
-                    isEnabled: true
+                    id: "applyLabel", title: "Manage labels", systemImage: "tag", accountID: accountID,
+                    threadID: threadID, isEnabled: true
                 ),
             ])
         }

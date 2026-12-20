@@ -7,8 +7,8 @@ struct ScheduleView: View {
     let auth: AuthState
     let leadingInset: CGFloat
     @Environment(\.scenePhase) private var scenePhase
-    @FocusState private var searchFocused: Bool
-    private let cal = Calendar.schedule
+    @FocusState var searchFocused: Bool
+    let cal = Calendar.schedule
 
     private struct Request: Equatable {
         let accounts: [String]
@@ -23,6 +23,7 @@ struct ScheduleView: View {
         VStack(spacing: 0) {
             toolbar
             Divider()
+            syncStatus
             if let error = schedule.errors.sorted(by: { $0.key < $1.key }).first?.value {
                 HStack {
                     Image(systemName: "exclamationmark.triangle")
@@ -53,13 +54,10 @@ struct ScheduleView: View {
         .task(id: request) {
             await schedule.load(accountIDs: accounts, discover: false)
         }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(300)) } catch { return }
-                schedule.refresh()
-            }
+        .onReceive(NotificationCenter.default.publisher(for: .calendarSnapshotChanged)) { _ in
+            Task { await schedule.load(accountIDs: accounts, discover: false, localOnly: true) }
         }
+        .onDisappear { Task { await schedule.leaveCalendar() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { schedule.refresh() } }
         .onChange(of: schedule.searching) { _, value in
             searchFocused = value
@@ -79,17 +77,19 @@ struct ScheduleView: View {
             .overlay { RoundedRectangle(cornerRadius: 15).strokeBorder(ZenPalette.border) }
             .accessibilityHidden(true)
             Text("Connect your calendars").font(.system(size: 23, weight: .semibold)).tracking(-0.4)
-            Text("Enable the Google Calendar API in each account’s mail project, then choose which accounts to connect.")
+            Text("Choose which Google and Microsoft accounts to connect. For Google, enable the Calendar API in your project.")
                 .zenTypography(14).foregroundStyle(ZenPalette.textSecondary).lineSpacing(2)
                 .multilineTextAlignment(.center).frame(maxWidth: 365).fixedSize(horizontal: false, vertical: true)
-            Link(destination: URL(string: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com")!) {
-                HStack(spacing: 5) {
-                    Text("Open Google Cloud")
-                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .medium))
+            if auth.accounts.contains(where: { !$0.isMicrosoft }) {
+                Link(destination: URL(string: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com")!) {
+                    HStack(spacing: 5) {
+                        Text("Open Google Cloud")
+                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .medium))
+                    }
+                    .zenTypography(13, .medium).foregroundStyle(ZenPalette.textPrimary)
                 }
-                .zenTypography(13, .medium).foregroundStyle(ZenPalette.textPrimary)
+                .buttonStyle(ZenButtonStyle(.action))
             }
-            .buttonStyle(ZenButtonStyle(.action))
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(auth.accounts) { account in
@@ -199,7 +199,7 @@ struct ScheduleView: View {
         .buttonStyle(ZenButtonStyle(.icon)).help(help).accessibilityLabel(help)
     }
 
-    private func showDay(_ day: Date) {
+    func showDay(_ day: Date) {
         schedule.searching = false
         schedule.date = day
         schedule.mode = .day
@@ -343,115 +343,5 @@ struct ScheduleView: View {
             .accessibilityLabel("New all-day event on " + day.formatted(date: .complete, time: .omitted))
         }
         .overlay { Rectangle().strokeBorder(ZenPalette.border, lineWidth: 0.5).allowsHitTesting(false) }
-    }
-
-    private func agenda(_ days: [Date]) -> some View {
-        let window = schedule.interval
-        let query = schedule.search.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matches = schedule.events.filter { event in
-            guard event.start < window.end, event.end > window.start else { return false }
-            return query.isEmpty || [event.title, event.location, event.source.name].contains {
-                $0.localizedCaseInsensitiveContains(query)
-            } || event.guests.contains { guest in
-                guest.email.localizedCaseInsensitiveContains(query) || guest.name?.localizedCaseInsensitiveContains(query) == true
-            }
-        }
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(days, id: \.self) { day in
-                    let items = schedule.events(on: day, calendar: cal, from: matches)
-                    if !items.isEmpty {
-                        HStack(alignment: .top, spacing: 14) {
-                            agendaDate(day)
-                            VStack(spacing: 0) {
-                                ForEach(items) { event in agendaRow(event, day: day) }
-                            }
-                        }
-                        .padding(.vertical, 13)
-                        Divider()
-                    }
-                }
-            }
-            .frame(maxWidth: 1024)
-            .padding(.horizontal, 26)
-            .frame(maxWidth: .infinity)
-        }
-        .id(days[0])
-        .overlay {
-            if matches.isEmpty && !schedule.loading {
-                VStack(spacing: 12) {
-                    Image(systemName: query.isEmpty ? "calendar" : "magnifyingglass")
-                        .font(.system(size: 28, weight: .light)).foregroundStyle(ZenPalette.textMuted)
-                    Text(query.isEmpty ? "No events on these dates" : "No matching events")
-                        .font(.system(size: 16, weight: .semibold))
-                    Text((window.start..<window.end.addingTimeInterval(-1)).formatted(.interval.day().month().year()))
-                        .foregroundStyle(ZenPalette.textMuted)
-                    if !query.isEmpty {
-                        Button("Clear search") { schedule.search = ""; searchFocused = true }
-                    }
-                }
-            }
-        }
-    }
-
-    private func agendaDate(_ day: Date) -> some View {
-        let today = cal.isDate(day, inSameDayAs: schedule.now)
-        return Button { showDay(day) } label: {
-            HStack(spacing: 9) {
-                Text(day.formatted(.dateTime.day())).font(.system(size: 19, weight: .medium))
-                    .frame(width: 35, height: 35)
-                    .background(today ? ZenPalette.calendarDate : .clear, in: Circle())
-                    .foregroundStyle(today ? .white : ZenPalette.textPrimary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(day.formatted(.dateTime.weekday(.wide)))
-                        .font(.system(size: 13, weight: .semibold))
-                    Text(day.formatted(.dateTime.month(.wide))).zenTypography(12).foregroundStyle(ZenPalette.textMuted)
-                }
-                Spacer(minLength: 0)
-            }
-            .lineLimit(1).frame(width: 148, height: 44)
-        }
-        .buttonStyle(ZenButtonStyle(.row))
-        .accessibilityLabel("Show " + day.formatted(date: .complete, time: .omitted))
-    }
-
-    private func agendaTime(_ event: ScheduleEvent, on day: Date) -> String {
-        if event.allDay { return "All day" }
-        let tomorrow = cal.date(byAdding: .day, value: 1, to: day)!
-        if event.start < day {
-            return event.end < tomorrow ? "Until " + event.end.formatted(date: .omitted, time: .shortened) : "Continues"
-        }
-        if event.end >= tomorrow { return "From " + event.start.formatted(date: .omitted, time: .shortened) }
-        return (event.start..<event.end).formatted(.interval.hour().minute())
-    }
-
-    private func agendaRow(_ event: ScheduleEvent, day: Date) -> some View {
-        let tint = Color(nsColor: event.source.tint)
-        let time = agendaTime(event, on: day)
-        return Button { schedule.open(event) } label: {
-            HStack(spacing: 11) {
-                Text(time).font(.system(size: 12, weight: .medium)).monospacedDigit()
-                    .foregroundStyle(ZenPalette.textSecondary).frame(width: 133, alignment: .leading)
-                Capsule().fill(tint).frame(width: 3, height: 24)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(event.displayTitle).font(.system(size: 14, weight: .medium))
-                        .strikethrough(event.response == "declined")
-                    if !event.location.isEmpty {
-                        Text(event.location).zenTypography(12).foregroundStyle(ZenPalette.textMuted)
-                    }
-                }
-                .layoutPriority(1)
-                if event.recurring { Image(systemName: "repeat").foregroundStyle(ZenPalette.textMuted) }
-                if event.meeting != nil { Image(systemName: "video").foregroundStyle(ZenPalette.textMuted) }
-                Spacer(minLength: 8)
-                Text(event.source.name).zenTypography(12, .medium)
-                    .padding(.horizontal, 8).frame(height: 22)
-                    .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
-                    .frame(maxWidth: 160, alignment: .trailing)
-            }
-            .lineLimit(1).padding(.horizontal, 10).frame(height: event.location.isEmpty ? 44 : 54)
-        }
-        .buttonStyle(ZenButtonStyle(.row))
-        .help(event.displayTitle + " · " + event.source.name)
     }
 }

@@ -25,7 +25,7 @@ extension Calendar {
 final class ScheduleStore {
     private let provider: any ScheduleProvider
     private let defaults: UserDefaults?
-    private static let visibilityKey = "zen.calendar.visibility"
+    nonisolated static let visibilityKey = "zen.calendar.visibility"
     private var visibility: [String: Bool]
     private(set) var sources = [ScheduleSource]()
     private(set) var events = [ScheduleEvent]()
@@ -34,6 +34,9 @@ final class ScheduleStore {
     private(set) var loading = false
     private(set) var saving = false
     private(set) var loaded = false
+    private(set) var pending = [ScheduleEdit]()
+    private(set) var incomplete = false
+    private(set) var lastRefresh: Date?
     private(set) var revision = 0
     @ObservationIgnored private var generation = 0
     var preferredAccountID: String?
@@ -91,21 +94,24 @@ final class ScheduleStore {
         date = Calendar.schedule.date(byAdding: unit, value: mode == .agenda ? 30 * delta : delta, to: date) ?? date
     }
 
-    private func key(_ source: ScheduleSource) -> String {
+    nonisolated static func key(_ source: ScheduleSource) -> String {
         // Calendar identifiers often contain an email address.
         Data(SHA256.hash(data: Data(source.id.utf8))).base64EncodedString()
     }
 
-    func isVisible(_ source: ScheduleSource) -> Bool { visibility[key(source)] ?? source.selected }
+    func isVisible(_ source: ScheduleSource) -> Bool { visibility[Self.key(source)] ?? source.selected }
 
     var visibleSources: [ScheduleSource] {
-        // A shared calendar may be subscribed through several Google accounts.
+        // Collapse identical read-only subscriptions only. Preserve editing identity.
         var seen = Set<String>()
-        return sources.filter { isVisible($0) && seen.insert($0.calendarID).inserted }
+        return sources.filter {
+            let key = $0.writable || $0.primary || $0.accountID.hasPrefix("ms:") ? $0.id : $0.calendarID
+            return isVisible($0) && seen.insert(key).inserted
+        }
     }
 
     func toggle(_ source: ScheduleSource) {
-        visibility[key(source)] = !isVisible(source)
+        visibility[Self.key(source)] = !isVisible(source)
         defaults?.set(visibility, forKey: Self.visibilityKey)
         if !isVisible(source) { events.removeAll { $0.source.id == source.id } }
         revision &+= 1
@@ -136,6 +142,9 @@ final class ScheduleStore {
         draft = nil
         loading = false
         loaded = false
+        pending = []
+        incomplete = false
+        lastRefresh = nil
         saveError = nil
         search = ""
         searching = false
@@ -146,62 +155,47 @@ final class ScheduleStore {
         (error as? ScheduleError ?? .unavailable).localizedDescription
     }
 
-    // Replace the window atomically. A slow response from an earlier month or
-    // a removed account must never replace the active selection.
-    func load(accountIDs: [String], discover: Bool) async {
+    func load(accountIDs: [String], discover: Bool, localOnly: Bool = false) async {
         generation &+= 1
         let ticket = generation
         let window = interval
         loading = events.isEmpty
         defer { if generation == ticket { loading = false } }
-        if discover || needsDiscovery || !loaded {
-            var found = [ScheduleSource]()
-            var missing = Set<String>()
-            var failures = [String: String]()
-            for id in accountIDs {
-                do { found += try await provider.calendarSources(accountID: id) }
-                catch ScheduleError.disconnected { missing.insert(id) }
-                catch {
-                    failures[id] = Self.message(error)
-                    found += sources.filter { $0.accountID == id }
-                }
-                guard !Task.isCancelled, generation == ticket else { return }
-            }
-            sources = found
-            disconnected = missing
-            errors = failures
-            needsDiscovery = !failures.isEmpty
-            loaded = true
+        do {
+            let cached = try await provider.scheduleSnapshot(accounts: accountIDs, during: window)
+            guard !Task.isCancelled, ticket == generation, interval == window else { return }
+            sources = cached.sources
+            disconnected = cached.disconnected
+            errors = cached.errors
+            pending = cached.edits
+            let visible = Set(visibleSources.map(\.id))
+            let ranges = visible.compactMap { cached.windows[$0]?.first { $0.covers(window) } }
+            let known = Set(sources.map(\.accountID)).union(disconnected)
+            incomplete = ranges.count != visible.count || !Set(accountIDs).isSubset(of: known)
+            lastRefresh = ranges.map(\.refreshed).min()
+            let entries = cached.events.filter { visible.contains($0.source.id) }
+            if entries != events { events = entries }
+            if let selected, !saving { self.selected = events.first { $0.id == selected.id } }
+            loaded = !sources.isEmpty || !errors.isEmpty || disconnected.count == accountIDs.count
+            guard !localOnly else { return }
+            let force = discover || needsDiscovery || incomplete
+            needsDiscovery = false
+            await provider.requestSchedule(accounts: accountIDs, during: window, force: force)
+        } catch {
+            guard ticket == generation else { return }
+            errors = ["local": "Couldn’t read the local calendar. Refresh to try again."]
         }
-        let visible = visibleSources
-        var results = [ScheduleEvent]()
-        var issues = errors.filter { accountIDs.contains($0.key) }
-        // At most four calendars in flight, including their paginated reads.
-        for start in stride(from: 0, to: visible.count, by: 4) {
-            await withTaskGroup(of: (ScheduleSource, Result<[ScheduleEvent], Error>).self) { group in
-                for source in visible[start..<min(visible.count, start + 4)] {
-                    group.addTask { [provider] in
-                        do { return (source, .success(try await provider.events(in: source, during: window))) }
-                        catch { return (source, .failure(error)) }
-                    }
-                }
-                for await (source, result) in group {
-                    switch result {
-                    case .success(let entries): results += entries
-                    case .failure(let error):
-                        issues[source.id] = "\(source.name) · \(Self.message(error))"
-                        results += events.filter { $0.source.id == source.id && $0.start < window.end && $0.end > window.start }
-                    }
-                }
-            }
-            guard !Task.isCancelled, generation == ticket else { return }
-        }
-        guard !Task.isCancelled, generation == ticket, interval == window else { return }
-        errors = issues
-        var seen = Set<String>()
-        events = results.sorted { $0.start == $1.start ? $0.id < $1.id : $0.start < $1.start }
-            .filter { seen.insert($0.id).inserted }
-        if let selected, !saving { self.selected = events.first { $0.id == selected.id } }
+    }
+
+    func leaveCalendar() async {
+        await provider.requestSchedule(accounts: [], during: nil, force: false)
+    }
+
+    func discard(_ edit: ScheduleEdit) async {
+        do {
+            try await provider.discardScheduleEdit(edit)
+            revision &+= 1
+        } catch { errors[edit.change.source.id] = Self.message(error) }
     }
 
     var writable: [ScheduleSource] { sources.filter(\.writable) }

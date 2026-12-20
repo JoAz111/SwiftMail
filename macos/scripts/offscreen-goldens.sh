@@ -16,10 +16,15 @@ elif [[ "${1:-}" = "--large" || "${1:-}" = "--launch" || "${1:-}" = "--window-se
 elif [[ "${1:-}" = "--reader" ]]; then
   export ZENMAIL_READER_REFERENCES="$PWD/Goldens/Reader"
 fi
-swift build --disable-automatic-resolution -j 3 -c "$config" --product "$target"
-bin="$(swift build --disable-automatic-resolution -c "$config" --show-bin-path)"
-out="$(mktemp -d "$PWD/.build/offscreen.XXXXXX")"
+scratch="${SWIFTMAIL_BUILD_DIR:-$PWD/.build}"
+swift build --scratch-path "$scratch" --disable-automatic-resolution -j 3 -c "$config" --product "$target"
+bin="$(swift build --scratch-path "$scratch" --disable-automatic-resolution -c "$config" --show-bin-path)"
+out="$(mktemp -d "$scratch/offscreen.XXXXXX")"
 echo "Offscreen output $out"
+if [[ "${1:-}" = "--sync" ]]; then
+  "$bin/$target" "$out" sync
+  exit 0
+fi
 if [[ "${1:-}" = "--window-seed" ]]; then
   "$bin/$target" "$out" window-seed
   "$bin/$target" "$out" window-check

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-//
-// This file defines the Follow Up Reminder domain value types used across the native engine and UI. These types describe state and contracts; network and persistence behavior belongs to the surrounding services.
 
 import Foundation
 
