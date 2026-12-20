@@ -83,8 +83,7 @@ extension NativeSwiftMailEngine {
             guard email == account.email else {
                 throw GmailServiceError.reauthRequired(email)
             }
-            // This closure is executing inside `currentRun`; the external
-            // pause API intentionally awaits that task and would self-lock.
+            // Fence future work without waiting on this account’s own task.
             await syncScheduler.pauseFromCurrentRun(accountID: account.id)
             emitEvent(EngineEvent(
                 kind: .reauthRequired,

@@ -1,18 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-// Schedules serialized multi-account synchronization at focus-aware intervals and allows
-// immediate manual triggers to join an existing pass. Actual Gmail/persistence sync work
-// is injected, keeping timing policy independently testable.
-
 import Foundation
 
 actor NativeSyncScheduler {
-    private struct SyncRun {
-        let id: UInt64
-        let target: Account.ID?
-        let task: Task<Void, Error>
-    }
-
+    var mail = MailJobs()
+    private var generation: UInt64 = 0
     private let focusedInterval: TimeInterval
     private let backgroundInterval: TimeInterval
     private let focusedTolerance: TimeInterval
@@ -26,15 +18,12 @@ actor NativeSyncScheduler {
     private let isEnergyConstrained: @Sendable () -> Bool
     private let timer: any NativeSyncTimer
     private var loopTask: Task<Void, Never>?
-    private var currentRun: SyncRun?
-    private var nextRunID: UInt64 = 0
     private var pausedAccountIDs: Set<Account.ID> = []
     private var accountsProvider: (@Sendable () async throws -> [Account])?
     private var sync: (@Sendable (Account) async throws -> Void)?
     private var idle: GmailIdle?
     private var listeners: [Account.ID: (generation: UUID, task: Task<Void, Never>)] = [:]
     var calendarJobs = CalendarJobs()
-    var mailRetry = [String: SyncRetry]()
     private var online = true
     private var sleeping = false
     private var pending: Set<Account.ID> = []
@@ -97,58 +86,53 @@ actor NativeSyncScheduler {
 
     func triggerNow() async throws {
         guard let accountsProvider, let sync else { return }
-        try await triggerNow(accountsProvider: accountsProvider, sync: sync, targetAccountID: nil)
+        try await triggerNow(accountsProvider: accountsProvider, sync: sync)
     }
 
     func triggerNow(
         accountsProvider: @escaping @Sendable () async throws -> [Account],
         sync: @escaping @Sendable (Account) async throws -> Void
     ) async throws {
-        try await triggerNow(accountsProvider: accountsProvider, sync: sync, targetAccountID: nil)
+        let accounts = try await loadAccounts(accountsProvider)
+        scheduleMail(accounts, targets: nil, catchUp: false, sync: sync)
+        for account in accounts { await waitForMail(account.id) }
     }
 
-    /// Pauses future work for an account. The paused bit is set before this
-    /// waits for the shared pass, so callers returning from this method know
-    /// no work for the account remains in flight.
+    private func loadAccounts(_ provider: @Sendable () async throws -> [Account]) async throws -> [Account] {
+        let ticket = generation
+        let accounts = try await provider()
+        try Task.checkCancellation()
+        guard generation == ticket else { throw CancellationError() }
+        startListeners(accounts)
+        return accounts
+    }
+
     func pause(accountID: Account.ID) async throws {
         pauseFromCurrentRun(accountID: accountID)
-        try await currentRun?.task.value
+        await waitForMail(accountID)
     }
 
-    /// Used only by code already executing inside the scheduler's current
-    /// pass. Awaiting `currentRun` there would make the task await itself.
+    /// A reauthentication failure occurs inside the very job we must fence.
     func pauseFromCurrentRun(accountID: Account.ID) {
-        cancelCalendar(accountID)
-        mailRetry[accountID] = nil
+        generation &+= 1
         pausedAccountIDs.insert(accountID)
+        discardQueuedMail(accountID)
+        cancelCalendar(accountID)
+        mail.retry[accountID] = nil
         invalidateListener(accountID)
     }
 
     func resumeAndTrigger(accountID: Account.ID) async throws {
         guard let accountsProvider, let sync else { return }
-        // Keep the account filtered from any full-provider run already in
-        // flight. Once no run owns the slot, removing the pause and installing
-        // the targeted run happen without an actor suspension between them.
-        while let existingRun = currentRun {
-            try await existingRun.task.value
-            if currentRun?.id == existingRun.id {
-                currentRun = nil
-            }
-        }
-
+        let ticket = generation
+        await waitForMail(accountID)
+        guard ticket == generation else { throw CancellationError() }
+        let accounts = try await loadAccounts(accountsProvider)
         pausedAccountIDs.remove(accountID)
         invalidateListener(accountID)
-        let run = beginRun(
-            accountsProvider: accountsProvider,
-            sync: sync,
-            targetAccountID: accountID
-        )
-        do {
-            try await waitForRun(run)
-        } catch {
-            pauseFromCurrentRun(accountID: accountID)
-            throw error
-        }
+        startListeners(accounts)
+        scheduleMail(accounts, targets: [accountID], catchUp: true, sync: sync)
+        await waitForMail(accountID)
     }
 
     func isPaused(accountID: Account.ID) -> Bool {
@@ -161,6 +145,9 @@ actor NativeSyncScheduler {
     }
 
     func accountChanged(_ id: Account.ID) {
+        generation &+= 1
+        discardQueuedMail(id)
+        mail.retry[id] = nil
         cancelCalendar(id)
         invalidateListener(id)
         pausedAccountIDs.remove(id)
@@ -175,6 +162,7 @@ actor NativeSyncScheduler {
         guard available != wasAvailable else { return }
         if available { enqueue(nil) }
         else {
+            stopMail(cancelRunning: false)
             cancelListeners()
             cancelCalendars()
         }
@@ -241,7 +229,7 @@ actor NativeSyncScheduler {
 
     /// Remove a hint only when installing its pass. A hint received while
     /// history.list is in flight must survive for a subsequent cursor read.
-    private func enqueue(_ id: Account.ID?) {
+    func enqueue(_ id: Account.ID?) {
         guard online, !sleeping, sync != nil else { return }
         if let id { pending.insert(id) } else { catchUpAll = true }
         guard drain == nil else { return }
@@ -254,89 +242,36 @@ actor NativeSyncScheduler {
         defer { if !Task.isCancelled { drain = nil } }
         while !Task.isCancelled && (catchUpAll || !pending.isEmpty) {
             do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-            while let busy = currentRun {
-                _ = await busy.task.result
-                if Task.isCancelled { return }
-                if currentRun?.id == busy.id { currentRun = nil }
-            }
-            guard !Task.isCancelled, let accountsProvider, let sync, online, !sleeping else { return }
-            let target: Account.ID?
-            if catchUpAll {
-                catchUpAll = false
+            guard let accountsProvider, let sync, online, !sleeping else { return }
+            do {
+                let accounts = try await loadAccounts(accountsProvider)
+                let targets = catchUpAll ? nil : pending
                 pending.removeAll()
-                target = nil
-            } else if let id = pending.popFirst() {
-                target = id
-            } else { return }
-            let run = beginRun(accountsProvider: accountsProvider, sync: sync, targetAccountID: target)
-            do { try await waitForRun(run) }
-            catch is CancellationError { return }
-            catch { AppLog.sync.error("Gmail catch-up failed. Scheduled sync will retry.") }
-        }
-    }
-
-    private func triggerNow(
-        accountsProvider: @escaping @Sendable () async throws -> [Account],
-        sync: @escaping @Sendable (Account) async throws -> Void,
-        targetAccountID: Account.ID?
-    ) async throws {
-        while let run = currentRun {
-            try await waitForRun(run)
-            // A targeted IMAP pass cannot satisfy a poll of all accounts.
-            if run.target == nil || run.target == targetAccountID { return }
-        }
-        let run = beginRun(
-            accountsProvider: accountsProvider,
-            sync: sync,
-            targetAccountID: targetAccountID
-        )
-        try await waitForRun(run)
-    }
-
-    /// Installs a run synchronously on the actor. Callers can change pause
-    /// state immediately before this without opening an interleaving window.
-    private func beginRun(
-        accountsProvider: @escaping @Sendable () async throws -> [Account],
-        sync: @escaping @Sendable (Account) async throws -> Void,
-        targetAccountID: Account.ID?
-    ) -> SyncRun {
-        let task = Task(priority: .utility) { [weak self] in
-            let accounts = try await accountsProvider()
-            try Task.checkCancellation()
-            await self?.startListeners(accounts)
-            try await self?.synchronizeMail(accounts, target: targetAccountID, sync: sync)
-        }
-        nextRunID &+= 1
-        let runID = nextRunID
-        let run = SyncRun(id: runID, target: targetAccountID, task: task)
-        currentRun = run
-        return run
-    }
-
-    private func waitForRun(_ run: SyncRun) async throws {
-        defer {
-            if currentRun?.id == run.id {
-                currentRun = nil
+                catchUpAll = false
+                scheduleMail(accounts, targets: targets, catchUp: true, sync: sync)
+            } catch is CancellationError {
+                if Task.isCancelled { return }
+            } catch {
+                AppLog.sync.error("Account lookup failed. Scheduled sync will retry.")
+                return
             }
         }
-        try await run.task.value
     }
 
-    func shouldSync(accountID: Account.ID, targetAccountID: Account.ID?) -> Bool {
-        guard online, !sleeping, !pausedAccountIDs.contains(accountID) else { return false }
-        return targetAccountID == nil || targetAccountID == accountID
+    func shouldSync(accountID: Account.ID) -> Bool {
+        online && !sleeping && !pausedAccountIDs.contains(accountID)
     }
 
     func stop() {
         cancelCalendars()
         calendarJobs = CalendarJobs()
-        mailRetry.removeAll()
+        generation &+= 1
+        stopMail(cancelRunning: true)
+        mail.retry.removeAll()
         cancelListeners()
         idle = nil
         loopTask?.cancel()
         loopTask = nil
-        currentRun?.task.cancel()
-        currentRun = nil
         accountsProvider = nil
         sync = nil
     }
@@ -358,7 +293,9 @@ actor NativeSyncScheduler {
                     constrainedBackgroundTolerance: constrainedBackgroundTolerance
                 )
                 try await timer.sleep(for: cadence.interval, tolerance: cadence.tolerance)
-                try await triggerNow()
+                guard let accountsProvider, let sync else { return }
+                let accounts = try await loadAccounts(accountsProvider)
+                scheduleMail(accounts, targets: nil, catchUp: false, sync: sync)
             } catch {
                 if !(error is CancellationError) {
                     AppLog.sync.error("scheduled sync pass failed: \(String(describing: type(of: error)), privacy: .public)")

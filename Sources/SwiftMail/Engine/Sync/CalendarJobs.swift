@@ -46,7 +46,7 @@ extension NativeSyncScheduler {
     }
 
     func enqueueCalendar(_ id: String, discover: Bool) {
-        guard calendarJobs.work != nil, shouldSync(accountID: id, targetAccountID: nil),
+        guard calendarJobs.work != nil, shouldSync(accountID: id),
               (calendarJobs.limited[id]?.due ?? .distantPast) <= Date() else { return }
         calendarJobs.waiting[id] = discover || calendarJobs.waiting[id] == true
         startCalendarWork()
