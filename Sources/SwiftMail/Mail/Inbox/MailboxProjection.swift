@@ -16,7 +16,7 @@ extension MailStore {
             threads,
             replacing: previousThreads,
             previous: threadListProjection,
-            splitInbox: isTutorialMode ? SplitInboxSettings(mode: .off) : splitInboxSettings,
+            splitInbox: splitInboxSettings,
             userLabels: userLabels
         )
     }

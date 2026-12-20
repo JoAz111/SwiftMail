@@ -65,7 +65,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         ])
     }
 
-    /// Called from the onboarding/returning-user startup flow (after the
+    /// Called from the account startup flow (after the
     /// inbox is interactive), never lazily from new-mail delivery.
     func primeAuthorization() async -> Bool {
         guard Bundle.main.bundleIdentifier != nil else { return false }

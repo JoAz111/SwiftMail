@@ -54,21 +54,8 @@ extension ContentView {
             || isFloatingPickerPresented
     }
 
-    var tutorialAllowsUnderlyingPointerInput: Bool {
-        guard store.isTutorialMode else { return true }
-        return TutorialInteractionPolicy.allowsUnderlyingPointerInput(
-            step: store.currentTutorialStep.id,
-            replyEditorVisible: store.isReplyCardVisible,
-            composeEditorVisible: ui.overlay == .compose,
-            snoozePickerVisible: ui.showSnoozePicker
-        )
-    }
-
     var composeInteractionAllowed: Bool {
         guard ui.overlay == .compose, !obscuresPrimaryOverlay else { return false }
-        if store.isTutorialMode {
-            return store.currentTutorialStep.id == .sendCompose
-        }
         return auth.isSignedIn
     }
 
@@ -126,28 +113,9 @@ extension ContentView {
                            listInset: listTitlebarLeadingInset, detailInset: detailTitlebarLeadingInset)
     }
 
-    var launchStage: LaunchFlowStage {
-        #if SWIFTMAIL_ONBOARDING_HARNESS
-        let onboardingCompleted = isOnboardingHarness
-            ? hasCompletedHarnessOnboarding
-            : !settings.shouldShowOnboarding
-        #else
-        let onboardingCompleted = !settings.shouldShowOnboarding
-        #endif
-        return LaunchFlowStage.resolve(
-            onboardingLoaded: settings.onboardingLoaded || AppLaunchEnvironment.isUITesting(),
-            onboardingCompleted: onboardingCompleted,
-            tutorialActive: store.isTutorialMode,
-            signedIn: auth.isSignedIn
-        )
-    }
-
     /// Keyed on the engine-confirmed account: during a switch the startup
     /// reads (inbox, prefetch) must run against the account they display.
     var engineStartupKey: String {
-        [
-            auth.engineAccountID ?? "none",
-            settings.shouldShowOnboarding ? "onboarding" : "onboarded",
-        ].joined(separator: ":")
+        auth.engineAccountID ?? "none"
     }
 }

@@ -9,9 +9,6 @@ extension MailStore {
     /// another is in flight is ignored.
     @discardableResult
     func send(_ email: OutgoingEmail) async throws -> SentMessageResult {
-        if isTutorialMode {
-            return await tutorialSend(email)
-        }
         guard !isSending else {
             return SentMessageResult(
                 gmailMessageID: "",
@@ -38,7 +35,6 @@ extension MailStore {
     }
 
     func send(_ email: OutgoingEmail, accountID: String) async throws -> SentMessageResult {
-        if isTutorialMode { return await tutorialSend(email) }
         guard !isSending else { throw OutgoingAttachmentError.unavailable }
         isSending = true
         defer { isSending = false }
@@ -56,10 +52,6 @@ extension MailStore {
     func sendWithUndo(
         _ email: OutgoingEmail, accountID: String, delaySeconds: Int
     ) async throws -> PendingSendPresentation? {
-        if isTutorialMode {
-            _ = await tutorialSend(email)
-            return nil
-        }
         guard !isSending else { throw OutgoingAttachmentError.unavailable }
         guard email.draftID?.isEmpty == false else { throw SendOperationError.missingDraft }
 

@@ -164,9 +164,9 @@ struct PerformancePolicyTests {
         #expect(readingPane.contains(".coordinateSpace(name: \"reading-conversation\")"))
         #expect(readingPane.contains(".id(threadBottomAnchor)"))
         #expect(readingPane.contains("scrollProxy.scrollTo(threadBottomAnchor, anchor: .bottom)"))
-        #expect(readingPane.contains(".disabled(!replyEditorEnabled || !inlineReplyOverlayVisible)"))
-        #expect(readingPane.contains(".allowsHitTesting(replyEditorEnabled && inlineReplyOverlayVisible)"))
-        #expect(readingPane.contains(".accessibilityHidden(!replyEditorEnabled || !inlineReplyOverlayVisible)"))
+        #expect(readingPane.contains(".disabled(!inlineReplyOverlayVisible)"))
+        #expect(readingPane.contains(".allowsHitTesting(inlineReplyOverlayVisible)"))
+        #expect(readingPane.contains(".accessibilityHidden(!inlineReplyOverlayVisible)"))
         #expect(
             readingPane.contains(
                 "store.isReplyCardVisible && (inlinePendingSends.isEmpty || !store.isSending)"

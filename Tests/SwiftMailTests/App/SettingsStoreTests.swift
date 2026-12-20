@@ -182,57 +182,6 @@ private actor SettingsWriteGate {
 }
 
 @MainActor
-@Test func onboardingCompletionPersistsInBackendMeta() async throws {
-    let engine = FakeSettingsEngine()
-    let store = SettingsStore(engine: engine)
-    await store.loadOnboarding()
-    #expect(store.onboardingCompleted == false)
-
-    try await store.finishOnboarding(choices: [:])
-
-    #expect(store.onboardingCompleted)
-    #expect(engine.metaValues["onboarding_completed"] == "1")
-}
-
-@MainActor
-@Test func onboardingResetPersistsInBackendMeta() async throws {
-    let engine = FakeSettingsEngine()
-    engine.metaValues["onboarding_completed"] = "1"
-    let store = SettingsStore(engine: engine)
-    try await store.finishOnboarding(choices: [:])
-
-    await store.resetOnboarding()
-
-    #expect(store.onboardingCompleted == false)
-    #expect(engine.metaValues["onboarding_completed"] == "0")
-}
-
-@MainActor
-@Test func shouldShowOnboardingOnlyReflectsSettledBackendState() async throws {
-    // Before the async meta read lands, onboardingCompleted defaults false —
-    // shouldShowOnboarding must stay false too, or every already-onboarded
-    // user briefly sees the onboarding screen (and loses keys to
-    // handleOnboarding) on cold launch.
-    let unsetEngine = FakeSettingsEngine()
-    let unsetStore = SettingsStore(engine: unsetEngine)
-    #expect(unsetStore.shouldShowOnboarding == false)
-
-    await unsetStore.loadOnboarding()
-    #expect(unsetStore.shouldShowOnboarding) // meta unset/0 -> onboarding is genuinely pending
-
-    let doneEngine = FakeSettingsEngine()
-    doneEngine.metaValues["onboarding_completed"] = "1"
-    let doneStore = SettingsStore(engine: doneEngine)
-    #expect(doneStore.shouldShowOnboarding == false) // still not loaded yet
-
-    await doneStore.loadOnboarding()
-    #expect(doneStore.shouldShowOnboarding == false) // meta says "1" -> never show
-
-    try await doneStore.finishOnboarding(choices: [:])
-    #expect(doneStore.shouldShowOnboarding == false)
-}
-
-@MainActor
 @Test func accountRemovalConfirmationIsConsumedSynchronouslyBeforeDialogDismissal() async {
     let store = SettingsStore(engine: FakeSettingsEngine())
     let a = Account(id: "a", email: "a@example.com", displayName: nil, avatarColor: "#505058")
@@ -622,32 +571,6 @@ private actor SettingsIdentityLoadGate {
 
     #expect(await save.value == false)
     #expect(store.lastError == "Account B state")
-}
-
-// MARK: - Onboarding choices
-
-@MainActor
-@Test func onboardingChoicesPersistToBackendMeta() async throws {
-    let engine = FakeSettingsEngine()
-    let store = SettingsStore(engine: engine)
-
-    try await store.finishOnboarding(choices: [
-        "onboarding_goal": "protect",
-        "onboarding_workflow": "keyboard",
-        "ai_classification_enabled": "1",
-        "ai_summaries_enabled": "1",
-        "split_inbox_mode": "ai",
-    ])
-
-    #expect(store.ai.classificationEnabled)
-    #expect(store.ai.summariesEnabled)
-    #expect(store.splitInbox.mode == .ai)
-    #expect(engine.metaValues["onboarding_completed"] == "1")
-    #expect(engine.metaValues["onboarding_goal"] == "protect")
-    #expect(engine.metaValues["onboarding_workflow"] == "keyboard")
-    #expect(engine.metaValues["ai_classification_enabled"] == "1")
-    #expect(engine.metaValues["ai_summaries_enabled"] == "1")
-    #expect(engine.metaValues["split_inbox_mode"] == "ai")
 }
 
 // MARK: - Diagnostics reporting

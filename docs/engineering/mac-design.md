@@ -60,7 +60,7 @@ Center the 760 × 644 pt compose panel over the whole window. Fit smaller window
 | MailStore and projections | Main-actor selection, visible IDs and optimistic state. Build one diff per transaction. Reuse existing row formatting and thread cursors. |
 | Engine and persistence | One boundary for authentication, commands, queries and events. Existing Core Data model, private contexts and ordered account mutations. No view may query Gmail or Keychain. |
 | Gmail adapter | Parse and sanitize off the main thread. Limit concurrency, honor server retry delays and cancel stale work. |
-| Settings and onboarding | Keep the current SwiftUI surfaces until the main window has parity. No second live mail engine or hidden duplicate list. |
+| Settings and account setup | Keep the current SwiftUI surfaces until the main window has parity. No second live mail engine or hidden duplicate list. |
 
 Use the current list as the migration baseline. During conversion share only value projections and command callbacks. Release a replaced controller’s delegates, event monitors, outstanding work and associated documents. Keep a reversible switch until the replacement passes the same scenarios. AppKit is a control and interaction choice. A hang trace must distinguish layout, I/O waits, parsing and WebKit.
 

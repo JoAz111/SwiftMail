@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The working orb, onboarding studies, and confetti each read
+// The working orb and confetti each read
 // Reduce Motion, Low Power Mode, and thermal state on their own — mostly only
 // when SwiftUI happened to re-render — so they kept animating after the Mac
 // entered Low Power Mode, heated up, or was hidden. One reactive environment
@@ -54,11 +54,6 @@ struct DecorativeMotionPolicyTests {
         #expect(EnvironmentValues().decorativeMotionAllowed == false)
     }
 
-    @Test func onboardingStudiesRedrawAtThirtyFramesPerSecond() {
-        // The whole Figma scene is re-evaluated per tick; 60 fps doubled that
-        // cost for a decorative loop.
-        #expect(OnboardingFigmaMotionView.frameInterval == 1.0 / 30.0)
-    }
 }
 
 @MainActor

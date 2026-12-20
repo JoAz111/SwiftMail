@@ -102,24 +102,6 @@ extension MailPersistenceController {
         }
     }
 
-    /// Keep the choices and completion flag in the same transaction. A failed
-    /// save leaves the tutorial available for another attempt.
-    func completeTutorial(choices: [String: String]) throws {
-        var values = choices
-        values["onboarding_completed"] = "1"
-        try accountMutationQueue.sync {
-            let context = newBackgroundContext()
-            try context.performAndWait {
-                for (key, value) in values {
-                    let row = try fetchOrInsertMeta(accountID: "", key: key, in: context)
-                    row.setIfChanged("", forKey: "accountID")
-                    row.setIfChanged(key, forKey: "key")
-                    row.setIfChanged(value, forKey: "value")
-                }
-                if context.hasChanges { try context.save() }
-            }
-        }
-    }
     func setMetaValue(accountID: String, key: String, value: String) throws {
         try accountMutationQueue.sync {
             let context = newBackgroundContext()

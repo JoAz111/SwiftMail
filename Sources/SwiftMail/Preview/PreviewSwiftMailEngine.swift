@@ -6,14 +6,11 @@ import Foundation
 /// Sample-data engine used in explicit debug previews. Production construction
 /// failures surface to the user and never fall back to embedded sample mail.
 struct PreviewSwiftMailEngine: SwiftMailEngine {
-    private let onboardingCompleted: Bool
     private let state: PreviewMailState
 
     init(
-        onboardingCompleted: Bool = true,
         state: PreviewMailState = PreviewMailState()
     ) {
-        self.onboardingCompleted = onboardingCompleted
         self.state = state
     }
 
@@ -33,7 +30,7 @@ struct PreviewSwiftMailEngine: SwiftMailEngine {
     }
 
     func metaValue(key: String) async throws -> String? {
-        key == "onboarding_completed" && onboardingCompleted ? "1" : nil
+        nil
     }
 
     func latestMessage(threadID: String, accountID: String) async throws -> MailMessage? {

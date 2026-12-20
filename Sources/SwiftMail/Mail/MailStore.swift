@@ -148,15 +148,11 @@ final class MailStore {
     /// Archive and Zen Mode are Inbox triage operations. A user-label smart
     /// view is deliberately excluded even if its backing mailbox changes.
     var allowsInboxTriage: Bool {
-        isTutorialMode || (mailbox == .inbox && selectedUserLabelID == nil)
+        mailbox == .inbox && selectedUserLabelID == nil
     }
     /// True only in the moment the user archives the last inbox thread — drives
     /// the one-shot confetti celebration. Never set on a cold empty inbox.
     var justHitInboxZero = false
-    var isTutorialMode = false
-    var tutorialCompleted = false
-    var tutorialStepIndex = 0
-    var tutorialFlash = false
     var onUnreadInboxCountChanged: ((Int) -> Void)? {
         didSet { lastPublishedUnreadInboxCount = nil }
     }
@@ -244,15 +240,6 @@ final class MailStore {
     var nextSerializedMutationToken: UInt64 = 0
     var notificationOpenToken: UInt64 = 0
     var zenMessageLoadToken: UInt64 = 0
-    var tutorialInbox: [MailThread] = []
-    var tutorialSnoozed: [MailThread] = []
-    var tutorialSent: [MailThread] = []
-    var tutorialMessages: [MailThread.ID: [MailMessage]] = [:]
-    var tutorialAdvanceTask: Task<Void, Never>?
-    var tutorialReplyAllTask: Task<Void, Never>?
-    /// A successful tutorial send owns its step transition even if the view's
-    /// asynchronous completion callback runs twice or the shortcut is mashed.
-    var completedTutorialSendSteps: Set<String> = []
     /// Draft existence is account-scoped and survives visible-account changes
     /// so already-captured operations can finish truthfully in the background.
     var knownDraftKeys: Set<DraftOperationKey> = []
@@ -302,23 +289,6 @@ final class MailStore {
         labelDetailsTask?.cancel()
         reachabilityMonitor.cancel()
     }
-
-    let tutorialSteps: [TutorialStep] = [
-        .init(id: .navDown, key: "j", label: "Press J to move down the inbox", display: "J"),
-        .init(id: .navUp, key: "k", label: "Press K to move back up", display: "K"),
-        .init(id: .archive, key: "e", label: "Press E to archive this email", display: "E"),
-        .init(id: .reply, key: "r", label: "Press R to reply to Sarah", display: "R"),
-        .init(id: .sendReply, key: nil, label: "Type a reply, then ⌘Enter to send", display: nil),
-        .init(id: .closeReply, key: "Escape", label: "Press Esc to close the reply", display: "Esc"),
-        .init(id: .replyAll, key: "Enter", label: "Sarah replied — press Enter to reply all", display: "Enter"),
-        .init(id: .closeReplyAll, key: "Escape", label: "Press Esc to close the reply", display: "Esc"),
-        .init(id: .newEmail, key: nil, label: "A new email just arrived", display: nil),
-        .init(id: .snooze, key: "h", label: "Press H to snooze it for later", display: "H"),
-        .init(id: .compose, key: "c", label: "Press C to compose a new email", display: "C"),
-        .init(id: .sendCompose, key: nil, label: "Type a message, then ⌘Enter to send", display: nil),
-        .init(id: .zenMode, key: "z", label: "Press Z for Zen Mode — full-screen triage", display: "Z"),
-        .init(id: .done, key: nil, label: "You're all set!", display: nil),
-    ]
 
     var selectedThread: MailThread? {
         threads.first { $0.id == selectedThreadID }

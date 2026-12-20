@@ -8,8 +8,7 @@ extension MailStore {
     /// bounded Gmail fetch. Speculation stops under low-power or thermal stress.
     @MainActor
     func prefetchMessages(for threads: [MailThread]) async {
-        // Synthetic tutorial IDs must never reach Gmail.
-        guard !isTutorialMode, ApplicationActivityState.shared.isVisible else { return }
+        guard ApplicationActivityState.shared.isVisible else { return }
         let processInfo = ProcessInfo.processInfo
         guard !processInfo.isLowPowerModeEnabled else { return }
         switch processInfo.thermalState {

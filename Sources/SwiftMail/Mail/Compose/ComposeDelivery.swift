@@ -79,15 +79,6 @@ extension ComposeView {
         resetFields()
         composeGeneration = UUID()
 
-        if store.isTutorialMode {
-            composeAccountID = store.composeAccountID
-            to = "friend@example.com"
-            subject = "Hello from SwiftMail"
-            selectedFromIdentity = SendAsIdentitySelection.defaultIdentity(in: authenticatedFromIdentities)
-            startComposeDraftSession(restorationPending: false)
-            focusBodyEditor()
-            return
-        }
 
         if let prefill = store.composePrefill {
             applyPrefill(prefill)

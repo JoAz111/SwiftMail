@@ -33,17 +33,8 @@ extension ContentView {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
+        guard auth.isSignedIn else { return false }
         let p = KeyPress(event: event)
-        if launchStage == .onboarding {
-            return handleOnboarding(p)
-        }
-        // A tutorial .passthrough (handleTutorial returns false) must
-        // propagate straight to the focused control — it must NEVER fall
-        // through into the main KeyRouter below, or e.g. Cmd+K would open
-        // search mid-tutorial. Existing passthrough cases (typing, snooze
-        // picker keys) are unaffected: they already propagated to the
-        // focused control exactly as before.
-        if store.isTutorialMode { return handleTutorial(p) }
         if ui.showAccountMenu {
             pendingMailboxShortcutUntil = nil
             if p.isEscape { ui.showAccountMenu = false }
@@ -96,67 +87,6 @@ extension ContentView {
         case .create: schedule.create()
         case .step(let delta): schedule.step(delta)
         case nil: return false
-        }
-        return true
-    }
-
-    private func handleOnboarding(_ p: KeyPress) -> Bool {
-        if p.command { return false }          // let ⌘Q / ⌘W etc. through
-        if p.isReturn {
-            if !onboarding.advance() {
-                handleOnboardingExit(.startTutorial, choices: onboarding.choicePayload)
-            }
-            return true
-        }
-        if p.isEscape { onboarding.goBack(); return true }
-        if p.isDown { onboarding.selectNextOption(); return true }
-        if p.isUp { onboarding.selectPreviousOption(); return true }
-        return true                             // swallow everything else
-    }
-
-    private func handleTutorial(_ p: KeyPress) -> Bool {
-        let action = TutorialKeyRouter.action(
-            for: p,
-            step: store.currentTutorialStep.id,
-            isTextEditing: isTextEditing(),
-            isFlashing: store.tutorialFlash,
-            snoozePickerOpen: ui.showSnoozePicker,
-            editorOpen: store.replyMode != nil || ui.overlay == .compose
-        )
-        switch action {
-        case .navigateDown:
-            store.selectNext(); store.advanceTutorialStep()
-        case .navigateUp:
-            store.selectPrevious(); store.advanceTutorialStep()
-        case .archive:
-            store.archiveSelected()
-        case .openReply:
-            store.tutorialOpenReply()
-        case .requestReplyAll:
-            store.tutorialReplyAllRequested()
-        case .openSnoozePicker:
-            ui.showSnoozePicker = true
-        case .openCompose:
-            ui.overlay = .compose
-            store.tutorialDidOpenCompose()
-        case .enterZen:
-            store.startZenSession()
-            ui.overlay = .zen
-            store.advanceTutorialStep(animated: false)
-        case .closeSnoozePicker:
-            ui.showSnoozePicker = false
-        case .closeEditor:
-            store.tutorialCancelEditor()
-            if ui.overlay == .compose { ui.closeOverlay() }
-        case .completeCloseReplyStep:
-            if ui.overlay == .compose { ui.closeOverlay() }
-            store.tutorialCloseReply()
-        case .finishTutorial:
-            resolveTutorialCompletion()
-        case .swallow:
-            break
-        case .passthrough:
-            return false
         }
         return true
     }

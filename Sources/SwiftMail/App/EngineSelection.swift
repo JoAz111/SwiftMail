@@ -18,24 +18,6 @@ enum AppLaunchEnvironment {
                 || bundleIdentifier == uiTestHostBundleIdentifier
         )
     }
-
-    #if SWIFTMAIL_ONBOARDING_HARNESS
-    /// Keeps the real onboarding surface isolated inside the disposable host.
-    /// This entire entry point is omitted from ordinary application builds.
-    static func usesOnboardingHarness(
-        arguments: [String] = ProcessInfo.processInfo.arguments,
-        bundleIdentifier: String? = Bundle.main.bundleIdentifier,
-        isDebug: Bool = _isDebugAssertConfiguration()
-    ) -> Bool {
-        #if DEBUG
-        isDebug
-            && bundleIdentifier == uiTestHostBundleIdentifier
-            && arguments.contains("--swiftmail-onboarding-harness")
-        #else
-        false
-        #endif
-    }
-    #endif
 }
 
 /// Which mail engine backs the app.
@@ -92,12 +74,7 @@ enum EngineSelection {
             bundleIdentifier: bundleIdentifier,
             isDebug: isDebug
         ) == .preview {
-            return PreviewSwiftMailEngine(
-                onboardingCompleted: previewOnboardingCompleted(
-                    environment: environment,
-                    isDebug: isDebug
-                )
-            )
+            return PreviewSwiftMailEngine()
         }
         #endif
         return try native()
@@ -118,10 +95,6 @@ enum EngineSelection {
             let previewState = PreviewMailState()
             let executor = PreviewMailOperationExecutor(state: previewState)
             let previewEngine = PreviewSwiftMailEngine(
-                onboardingCompleted: previewOnboardingCompleted(
-                    environment: environment,
-                    isDebug: isDebug
-                ),
                 state: previewState
             )
             let operations = MailOperationUIRuntimeExecutor(
@@ -137,17 +110,6 @@ enum EngineSelection {
         #endif
         return try native()
     }
-
-    #if DEBUG
-    /// Screenshot previews should open on the populated mailbox. UI work can
-    /// opt back into the first-run flow without touching real app state.
-    private static func previewOnboardingCompleted(
-        environment: [String: String],
-        isDebug: Bool
-    ) -> Bool {
-        isDebug && environment["SWIFTMAIL_PREVIEW_ONBOARDING"] != "1"
-    }
-    #endif
 
     private static func makeNativeRuntime() throws -> SwiftMailRuntime {
         #if SWIFTMAIL_WINDOW_SAMPLE

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Composes SwiftMail's signed-out, onboarding, mailbox, reading, settings, and overlay
+// Composes SwiftMail's signed-out, mailbox, reading, settings, and overlay
 // surfaces and routes application-wide keyboard events among them. Feature state and
 // backend work remain in the injected stores; this file owns top-level presentation and
 // the single local AppKit key monitor.
@@ -22,25 +22,12 @@ struct ContentView: View {
     @Environment(AvatarStore.self) private var avatars
     @State var monitor: Any?
     @State var pendingMailboxShortcutUntil: Date?
-    @State var onboarding = OnboardingModel()
-    #if SWIFTMAIL_ONBOARDING_HARNESS
-    @State var hasCompletedHarnessOnboarding = false
-    #endif
-    @State var pendingOnboardingChoices: [String: String] = [:]
-    @State var completingTutorial = false
-    @State var tutorialCompletionError: String?
     @State var isWindowFullScreen = false
     @State var dismissedPendingSendReceiptIDs = Set<UUID>()
 
     var inboxCategoryTabs: [String] {
         store.threadListProjection.tabs
     }
-
-    #if SWIFTMAIL_ONBOARDING_HARNESS
-    var isOnboardingHarness: Bool {
-        AppLaunchEnvironment.usesOnboardingHarness()
-    }
-    #endif
 
     var navigableThreads: [MailThread] {
         store.threadListProjection.rows(
@@ -51,19 +38,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            if launchStage == .resolvingOnboarding {
-                ZStack {
-                    OnboardingBackdrop()
-                    SwiftMailBrand(tone: .standard)
-                        .opacity(0.72)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if launchStage == .onboarding {
-                OnboardingView(model: onboarding, account: auth.activeAccount) { exit in
-                    handleOnboardingExit(exit, choices: onboarding.choicePayload)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if launchStage == .gmailConnection {
+            if !auth.isSignedIn {
                 SignInView(auth: auth)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -74,8 +49,6 @@ struct ContentView: View {
                         }
                         .padding(.top, LayoutMetrics.titlebarHeight)
                         .background(AppPalette.bgSurface)
-                        .disabled(store.isTutorialMode)
-                        .accessibilityHidden(store.isTutorialMode)
                     }
 
                     MailWindowSplit(showsSidebar: $ui.sidebarVisible) {
@@ -83,9 +56,7 @@ struct ContentView: View {
                             .environment(avatars)
                             .environment(\.colorScheme, colorScheme)
                             .environment(\.decorativeMotionAllowed, motionAllowed)
-                            .disabled(store.isTutorialMode || obscuresMailSurface)
-                            .allowsHitTesting(!store.isTutorialMode)
-                            .accessibilityHidden(store.isTutorialMode)
+                            .disabled(obscuresMailSurface)
                     } detail: {
                         workspace
                             .environment(avatars)
@@ -102,9 +73,6 @@ struct ContentView: View {
                     ))
                         .padding(.leading, sidebarToggleLeadingInset)
                         .padding(.top, LayoutMetrics.titlebarTopInset)
-                        .disabled(store.isTutorialMode)
-                        .allowsHitTesting(!store.isTutorialMode)
-                        .accessibilityHidden(store.isTutorialMode)
                 }
                 .disabled(obscuresMailSurface)
                 .allowsHitTesting(!obscuresMailSurface)
@@ -138,7 +106,7 @@ struct ContentView: View {
                     ScheduleEventPanel(schedule: schedule, accounts: auth.accounts)
                 }
 
-                if ui.showAccountMenu && !store.isTutorialMode {
+                if ui.showAccountMenu {
                     ZStack(alignment: .bottomLeading) {
                         Color.clear
                             .contentShape(Rectangle())
@@ -160,16 +128,6 @@ struct ContentView: View {
                         initialSection: SettingsSection(rawValue: ui.settingsInitialSectionID) ?? .general
                     )
                     .id("\(auth.activeAccountID ?? "none"):\(ui.settingsInitialSectionID)")
-                }
-
-                if store.isTutorialMode {
-                    TutorialOverlayView(
-                        store: store,
-                        allowsUnderlyingPointerInput: tutorialAllowsUnderlyingPointerInput,
-                        completionError: tutorialCompletionError
-                    ) {
-                        resolveTutorialCompletion()
-                    }
                 }
 
                 pendingSendReceiptOverlay
@@ -202,13 +160,6 @@ struct ContentView: View {
                 WebKitWarmer.shared.prewarm()
             }
         }
-        .alert("Couldn’t save your preferences", isPresented: Binding(
-            get: { tutorialCompletionError != nil && !store.isTutorialMode },
-            set: { if !$0 { tutorialCompletionError = nil } }
-        )) {
-            Button("Try Again") { resolveTutorialCompletion() }
-            Button("Cancel", role: .cancel) {}
-        }
         .sheet(isPresented: $ui.showOutbox) {
             if let account = auth.activeAccount {
                 OutboxView(account: account, store: store, ui: ui).id(account.id)
@@ -234,13 +185,8 @@ struct ContentView: View {
         }
         .task(id: engineStartupKey) {
             guard auth.isSignedIn else { return }
-            await settings.loadOnboarding()
             await settings.loadNotificationPreferences(accountIDs: auth.accounts.map(\.id))
             await settings.activateNotificationAccount(auth.activeAccountID)
-            #if SWIFTMAIL_ONBOARDING_HARNESS
-            guard !isOnboardingHarness else { return }
-            #endif
-            guard !settings.shouldShowOnboarding else { return }
             // Publish the durable local projection before any network work.
             // A warm launch must not wait for Gmail history before showing the
             // inbox; the engine sync below reconciles it in the background.

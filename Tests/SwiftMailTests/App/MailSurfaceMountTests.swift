@@ -27,7 +27,7 @@ private struct MountProbeView: View {
 @Suite("Mail surface mounting")
 struct MailSurfaceMountTests {
     private func surface(threadIsOpen: Bool, probe: MountProbe) -> some View {
-        MailSurfaceStack(threadIsOpen: threadIsOpen, tutorialMode: false) {
+        MailSurfaceStack(threadIsOpen: threadIsOpen) {
             Color.clear
         } threadList: {
             MountProbeView(probe: probe)

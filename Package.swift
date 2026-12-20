@@ -9,8 +9,6 @@
 import PackageDescription
 import Foundation
 
-let onboardingHarnessEnabled =
-    ProcessInfo.processInfo.environment["SWIFTMAIL_ENABLE_ONBOARDING_HARNESS"] == "1"
 // Opt-in profiling support for optimized builds.
 let benchEnabled =
     ProcessInfo.processInfo.environment["SWIFTMAIL_ENABLE_BENCH"] == "1"
@@ -20,8 +18,7 @@ let windowSample = ProcessInfo.processInfo.environment["SWIFTMAIL_BUILD_WINDOW_S
 let goldenBuild = ProcessInfo.processInfo.environment["SWIFTMAIL_ENABLE_GOLDENS"] == "1"
 let clientTarget = goldenBuild ? "SwiftMailGoldens" : "SwiftMail"
 let appSwiftSettings: [SwiftSetting] =
-    (onboardingHarnessEnabled ? [.define("SWIFTMAIL_ONBOARDING_HARNESS")] : [])
-    + (benchEnabled || windowSample ? [.define("SWIFTMAIL_BENCH")] : [])
+    (benchEnabled || windowSample ? [.define("SWIFTMAIL_BENCH")] : [])
     + (windowSample ? [.define("SWIFTMAIL_WINDOW_SAMPLE")] : [])
     + (goldenBuild ? [.define("SWIFTMAIL_GOLDENS"), .define("DEBUG")] : [])
 

@@ -96,10 +96,9 @@ struct CompactMailSurface: View {
 
     var body: some View {
         let open = store.openedThread != nil
-        MailSurfaceStack(threadIsOpen: open, tutorialMode: store.isTutorialMode) {
+        MailSurfaceStack(threadIsOpen: open) {
             ReadingPaneView(store: store, ui: ui, settings: settings, intelligence: intelligence,
-                            titlebarLeadingInset: detailInset, mailChromeDisabled: store.isTutorialMode,
-                            replyEditorEnabled: !store.isTutorialMode || store.currentTutorialStep.id == .sendReply)
+                            titlebarLeadingInset: detailInset)
         } threadList: {
             ThreadListView(store: store, ui: ui, titlebarLeadingInset: listInset,
                            isPresented: !open && !ui.showsCalendar)
@@ -111,7 +110,6 @@ struct CompactMailSurface: View {
 /// `threadIsOpen` decides which one the user can see and reach.
 struct MailSurfaceStack<ReadingPane: View, ThreadList: View>: View {
     let threadIsOpen: Bool
-    let tutorialMode: Bool
     @ViewBuilder let readingPane: () -> ReadingPane
     @ViewBuilder let threadList: () -> ThreadList
 
@@ -133,9 +131,9 @@ struct MailSurfaceStack<ReadingPane: View, ThreadList: View>: View {
             threadList()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .opacity(threadIsOpen ? 0 : 1)
-                .disabled(threadIsOpen || tutorialMode)
-                .allowsHitTesting(!threadIsOpen && !tutorialMode)
-                .accessibilityHidden(threadIsOpen || tutorialMode)
+                .disabled(threadIsOpen)
+                .allowsHitTesting(!threadIsOpen)
+                .accessibilityHidden(threadIsOpen)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

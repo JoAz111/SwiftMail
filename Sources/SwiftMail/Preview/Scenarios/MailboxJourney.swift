@@ -74,7 +74,6 @@ extension OffscreenGoldens {
                 try await OffscreenGoldens.exerciseCompact(runtime, account: account, avatars: avatars,
                                           schedule: ScheduleStore(provider: runtime.engine, defaults: nil), output: output)
             }
-            try checkTutorial(table, owner, scroll)
         }
 
         private func checkAppearance() throws {
@@ -247,35 +246,6 @@ extension OffscreenGoldens {
             print("Window split at 830 and 1260 points, sidebar collapse and recovery")
         }
 
-        private func checkTutorial(
-            _ table: NSTableView, _ owner: MailboxTable.Coordinator, _ scroll: NSScrollView
-        ) throws {
-            store.startTutorial()
-            defer { store.finishTutorial(reloadMailbox: false) }
-            func showTutorialRows() throws -> [String] {
-                owner.apply(MailboxTable(
-                    rows: store.threadListProjection.rows(mailbox: .inbox, activeCategory: "Priority"),
-                    scope: "tutorial", mailbox: .inbox, selectedID: store.selectedThreadID, selectedIDs: [],
-                    revealID: store.selectionScrollTargetID, draftIDs: [], isPresented: true,
-                    store: store, avatars: avatars, darkMode: false, open: store.open
-                ))
-                scroll.layoutSubtreeIfNeeded()
-                return try OffscreenGoldens.cells(table, count: 2)
-            }
-            guard try showTutorialRows() == ["tut-amazon", "tut-sarah"] else { throw Failure("Tutorial inbox order") }
-            store.selectNext()
-            store.advanceTutorialStep(animated: false)
-            _ = try showTutorialRows()
-            guard table.selectedRow == 2 else { throw Failure("Tutorial down missed Sarah") }
-            store.selectPrevious()
-            store.advanceTutorialStep(animated: false)
-            _ = try showTutorialRows()
-            guard table.selectedRow == 1 else { throw Failure("Tutorial up missed Amazon") }
-            store.archiveSelected()
-            guard try showTutorialRows().first == "tut-sarah", table.selectedRow == 1,
-                  store.selectedThreadID == "tut-sarah" else { throw Failure("Tutorial archive lost Sarah") }
-            print("AppKit tutorial → down → up → archive → next conversation")
-        }
     }
 }
 #endif

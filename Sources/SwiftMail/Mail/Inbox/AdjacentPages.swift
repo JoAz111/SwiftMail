@@ -181,7 +181,6 @@ extension MailStore {
     }
 
     func checkMail() async {
-        guard !isTutorialMode else { return }
         await engine.requestReconnectSync()
         await load(force: true)
     }

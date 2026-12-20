@@ -55,8 +55,8 @@ This build is for your Mac. Keep your signing keys and account credentials priva
 For Outlook.com or Microsoft 365, follow [Connect Outlook](microsoft-setup.md). For Gmail, use the steps below.
 
 1. Follow the [Google setup guide](google-setup.md) to create your own Google Cloud project and OAuth client. A Personal project lets only its creator sign in.
-2. Paste the client ID into SwiftMail at sign-in or in **Settings → Accounts**. Sign in with Google in the system window. SwiftMail needs neither your password nor a client secret.
-3. To see your schedule alongside mail, [connect Google Calendar](google-setup.md#connect-calendar). Choose which calendars to show in the sidebar.
+2. Enable the [Google Calendar API](google-setup.md#connect-calendar) in the same project if you want events.
+3. Paste the client ID at setup or in **Settings → Accounts**. Leave **Include Google Calendar** on to connect both services in one sign-in. Turn it off for mail only.
 4. For faster mail alerts while SwiftMail is running, you can enable **Listen for new mail with IMAP IDLE**. Google requires full mail permission for this option. SwiftMail uses a read-only connection to check for changes. Leave it off for periodic checks with narrower permissions.
 
 The [offscreen checks](../engineering/benchmarks.md) use sample data. Live provider sign-in and real delivery timing still need verification on this build.

@@ -157,10 +157,6 @@ struct ReplyCardView: View {
         .disabled(isSending)
         .accessibilityIdentifier("reply.card")
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isVisible)
-        // R opens the thread and reply card in one state transaction during
-        // the tutorial. In that path this view is first mounted already
-        // visible, so the initial callback must seed recipients/draft identity;
-        // otherwise Send's ownership guard has no context and silently exits.
         .onChange(of: isVisible, initial: true) { _, visible in
             if visible {
                 prefill()

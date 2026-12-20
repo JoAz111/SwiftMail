@@ -104,15 +104,12 @@ struct AccessibilityBaselineTests {
 
     @Test func systemAccessibilityPreferencesControlEveryPersistentEffect() throws {
         let content = try viewSource("App/Window/ContentView.swift")
-        let tutorial = try viewSource("Onboarding/TutorialOverlayView.swift")
         let sidebarGlass = try viewSource("App/Sidebar/SidebarGlassView.swift")
 
         // Vestibular and transparency settings are user intent. Decorative
         // movement and behind-window material must never override that intent.
         #expect(content.contains(#"@Environment(\.accessibilityReduceMotion)"#))
         #expect(content.contains("reduceMotion ? nil : .easeInOut"))
-        #expect(tutorial.contains(#"@Environment(\.accessibilityReduceMotion)"#))
-        #expect(tutorial.contains("reduceMotion ? .identity"))
         #expect(sidebarGlass.contains(#"@Environment(\.accessibilityReduceTransparency)"#))
         #expect(sidebarGlass.contains("if reduceTransparency"))
     }
@@ -188,27 +185,6 @@ struct AccessibilityBaselineTests {
         #expect(warmer.contains("webView.allowsMagnification = true"))
     }
 
-    @Test func tutorialInputStepsExposeOnlyTheActiveEditorOrPicker() throws {
-        let content = try viewSource("App/Window/ContentView.swift")
-        let reading = try viewSource("Mail/Reader/ReadingPaneView.swift")
-        let compose = try viewSource("Mail/Compose/ComposeView.swift")
-        let tutorial = try viewSource("Onboarding/TutorialOverlayView.swift")
-
-        #expect(content.contains(".disabled(!composeInteractionAllowed)"))
-        #expect(content.contains(".allowsHitTesting(composeInteractionAllowed)"))
-        #expect(content.contains("mailChromeDisabled: store.isTutorialMode"))
-        #expect(content.contains("allowsUnderlyingPointerInput: tutorialAllowsUnderlyingPointerInput"))
-        #expect(reading.contains(".accessibilityHidden(mailChromeDisabled)"))
-        #expect(reading.contains(".disabled(!replyEditorEnabled || !inlineReplyOverlayVisible)"))
-        #expect(reading.contains(".accessibilityHidden(!replyEditorEnabled || !inlineReplyOverlayVisible)"))
-        #expect(reading.contains("renderedDocumentKey.threadID == documentRenderKey.threadID"))
-        #expect(reading.contains("private func closeReplyCardForDiscard()"))
-        #expect(compose.contains("if store.isTutorialMode"))
-        #expect(compose.contains("store.tutorialCancelEditor()"))
-        #expect(tutorial.contains("private var compactBand: some View"))
-        #expect(tutorial.contains(".padding(.top, LayoutMetrics.titlebarHeight + 10)"))
-    }
-
     @Test func uiHarnessCoversKeyboardTriageAndReadingActionIdentifiers() throws {
         let source = try String(
             contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -241,7 +217,7 @@ struct AccessibilityBaselineTests {
         )
 
         for contract in [
-            "Sign-in and onboarding",
+            "Account setup",
             "Mailbox, reading, and Zen Mode",
             "Compose, reply, labels, and snooze",
             "Settings",

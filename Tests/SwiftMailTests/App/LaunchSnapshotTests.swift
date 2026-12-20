@@ -14,7 +14,6 @@ private final class LaunchEngine: SwiftMailEngine, @unchecked Sendable {
     private struct State {
         var accounts: [Account] = []
         var active: String?
-        var onboardingCompleted = false
         var inbox: [MailThread] = []
         var pageReads = 0
         var readPriorities: [TaskPriority] = []
@@ -23,11 +22,10 @@ private final class LaunchEngine: SwiftMailEngine, @unchecked Sendable {
 
     var pageReads: Int { state.withLock { $0.pageReads } }
     var readPriorities: [TaskPriority] { state.withLock { $0.readPriorities } }
-    func configure(accounts: [Account], active: String?, onboardingCompleted: Bool, inbox: [MailThread]) {
+    func configure(accounts: [Account], active: String?, inbox: [MailThread]) {
         state.withLock {
             $0.accounts = accounts
             $0.active = active
-            $0.onboardingCompleted = onboardingCompleted
             $0.inbox = inbox
         }
     }
@@ -68,7 +66,7 @@ private final class LaunchEngine: SwiftMailEngine, @unchecked Sendable {
     }
     func activeAccountID() async throws -> String? { state.withLock { $0.active } }
     func metaValue(key: String) async throws -> String? {
-        key == "onboarding_completed" && state.withLock({ $0.onboardingCompleted }) ? "1" : nil
+        nil
     }
     func observeEvents(_ onEvent: @escaping @Sendable (EngineEvent) -> Void) {}
 }
@@ -109,19 +107,9 @@ private func launchStores(_ engine: LaunchEngine) -> (AuthState, SettingsStore, 
     )
 }
 
-@MainActor
-private func stage(_ settings: SettingsStore, _ auth: AuthState) -> LaunchFlowStage {
-    LaunchFlowStage.resolve(
-        onboardingLoaded: settings.onboardingLoaded,
-        onboardingCompleted: settings.onboardingCompleted,
-        tutorialActive: false,
-        signedIn: auth.isSignedIn
-    )
-}
-
 @Test func launchSnapshotReadsAtUserInitiatedPriority() async throws {
     let engine = LaunchEngine()
-    engine.configure(accounts: [returningAccount], active: "acc-1", onboardingCompleted: true, inbox: launchInbox)
+    engine.configure(accounts: [returningAccount], active: "acc-1", inbox: launchInbox)
 
     let snapshot = try #require(await Task(priority: .utility) {
         await LaunchSnapshot.read(from: engine)
@@ -136,14 +124,13 @@ private func stage(_ settings: SettingsStore, _ auth: AuthState) -> LaunchFlowSt
 @MainActor
 @Test func seededLaunchShowsTheInboxBeforeAnyAsyncStep() async throws {
     let engine = LaunchEngine()
-    engine.configure(accounts: [returningAccount], active: "acc-1", onboardingCompleted: true, inbox: launchInbox)
+    engine.configure(accounts: [returningAccount], active: "acc-1", inbox: launchInbox)
     let snapshot = try #require(await LaunchSnapshot.read(from: engine))
-    let (auth, settings, store) = launchStores(engine)
+    let (auth, _, store) = launchStores(engine)
 
-    snapshot.apply(auth: auth, settings: settings, store: store)
+    snapshot.apply(auth: auth, store: store)
 
     // No await between apply and these reads: this is the next frame.
-    #expect(stage(settings, auth) == .mailbox)
     #expect(store.threads.map(\.id) == ["a", "b"])
     #expect(store.selectedThreadID == "a")
     #expect(store.unreadInboxCount == 1)
@@ -154,12 +141,12 @@ private func stage(_ settings: SettingsStore, _ auth: AuthState) -> LaunchFlowSt
 @MainActor
 @Test func launchChainAfterTheSeedNeitherClearsNorReloads() async throws {
     let engine = LaunchEngine()
-    engine.configure(accounts: [returningAccount], active: "acc-1", onboardingCompleted: true, inbox: launchInbox)
+    engine.configure(accounts: [returningAccount], active: "acc-1", inbox: launchInbox)
     let snapshot = try #require(await LaunchSnapshot.read(from: engine))
-    let (auth, settings, store) = launchStores(engine)
+    let (auth, _, store) = launchStores(engine)
     var published: [Int] = []
     store.onUnreadInboxCountChanged = { published.append($0) }
-    snapshot.apply(auth: auth, settings: settings, store: store)
+    snapshot.apply(auth: auth, store: store)
     let readsAfterSeed = engine.pageReads
 
     // The existing launch chain, as ContentView/App run it.
@@ -169,7 +156,6 @@ private func stage(_ settings: SettingsStore, _ auth: AuthState) -> LaunchFlowSt
         engineReady: auth.engineAccountID == auth.activeAccountID
     )
     await auth.refresh()
-    await settings.loadOnboarding()
     await store.load(localOnly: true)
     try await Task.sleep(for: .milliseconds(80))
 
@@ -182,41 +168,27 @@ private func stage(_ settings: SettingsStore, _ auth: AuthState) -> LaunchFlowSt
 @Test func newUserWithoutAccountsStillGetsTheFirstRunFlow() async throws {
     let engine = LaunchEngine()
     let snapshot = try #require(await LaunchSnapshot.read(from: engine))
-    let (auth, settings, store) = launchStores(engine)
+    let (auth, _, store) = launchStores(engine)
 
-    snapshot.apply(auth: auth, settings: settings, store: store)
+    snapshot.apply(auth: auth, store: store)
 
     #expect(snapshot.accounts.isEmpty)
     #expect(engine.pageReads == 0)
-    #expect(settings.shouldShowOnboarding)
-    #expect(stage(settings, auth) == .gmailConnection)
     #expect(store.visibleAccountID == nil)
     #expect(store.threads.isEmpty)
 }
 
 @MainActor
-@Test func signedInUserWhoNeverFinishedOnboardingResumesIt() async throws {
-    let engine = LaunchEngine()
-    engine.configure(accounts: [returningAccount], active: "acc-1", onboardingCompleted: false, inbox: launchInbox)
-    let snapshot = try #require(await LaunchSnapshot.read(from: engine))
-    let (auth, settings, store) = launchStores(engine)
-
-    snapshot.apply(auth: auth, settings: settings, store: store)
-
-    #expect(stage(settings, auth) == .onboarding)
-}
-
-@MainActor
 @Test func reconciliationPublishesDataThatChangedAfterTheSnapshot() async throws {
     let engine = LaunchEngine()
-    engine.configure(accounts: [returningAccount], active: "acc-1", onboardingCompleted: true, inbox: launchInbox)
+    engine.configure(accounts: [returningAccount], active: "acc-1", inbox: launchInbox)
     let snapshot = try #require(await LaunchSnapshot.read(from: engine))
-    let (auth, settings, store) = launchStores(engine)
-    snapshot.apply(auth: auth, settings: settings, store: store)
+    let (auth, _, store) = launchStores(engine)
+    snapshot.apply(auth: auth, store: store)
 
     let second = Account(id: "acc-2", email: "two@swiftmail.example", displayName: nil, avatarColor: "#222222")
     let fresh = [launchThread("new", unread: true)] + launchInbox
-    engine.configure(accounts: [returningAccount, second], active: "acc-1", onboardingCompleted: true, inbox: fresh)
+    engine.configure(accounts: [returningAccount, second], active: "acc-1", inbox: fresh)
     await auth.refresh()
     #expect(auth.accounts.map(\.id) == ["acc-1", "acc-2"])
     #expect(auth.activeAccountID == "acc-1")
@@ -229,14 +201,13 @@ private func stage(_ settings: SettingsStore, _ auth: AuthState) -> LaunchFlowSt
 @MainActor
 @Test func seedIsIgnoredOnceAStoreAlreadyShowsAnAccount() async throws {
     let engine = LaunchEngine()
-    engine.configure(accounts: [returningAccount], active: "acc-1", onboardingCompleted: true, inbox: launchInbox)
+    engine.configure(accounts: [returningAccount], active: "acc-1", inbox: launchInbox)
     let (_, _, store) = launchStores(engine)
     store.handleActiveAccountChange(id: "acc-1", email: "one@swiftmail.example")
     await store.load(force: true)
     let stale = LaunchSnapshot(
         accounts: [returningAccount],
         activeAccountID: "acc-1",
-        onboardingCompleted: true,
         inbox: MailThreadPage(threads: [], hasMore: false),
         unreadInboxCount: 0
     )

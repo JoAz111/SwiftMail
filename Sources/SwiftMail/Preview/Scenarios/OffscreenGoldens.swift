@@ -71,7 +71,6 @@ enum OffscreenGoldens {
         let endpoint = SampleTransport(folder: folder, interrupt: false, windowSample: true)
         let engine = NativeSwiftMailEngine(persistence: db, gmailServiceFactory: { _ in endpoint })
         guard try await engine.metaValue(key: "window_sample_version") == "1",
-              try await engine.metaValue(key: "onboarding_completed") == "1",
               let snapshot = await LaunchSnapshot.read(from: engine),
               snapshot.accounts.map(\.id) == ["large"], snapshot.unreadInboxCount == 10_000,
               let html = try await engine.readingPane(threadID: "b10000").messages.first,

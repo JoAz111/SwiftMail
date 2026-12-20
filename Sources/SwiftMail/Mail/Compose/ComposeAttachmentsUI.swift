@@ -150,11 +150,6 @@ extension ComposeView {
         composeGeneration = UUID()
         attachments = []
         to = ""; cc = ""; bcc = ""; subject = ""; bodyHTML = seededBodyHTML
-        if store.isTutorialMode {
-            // Match Escape recovery: a tutorial discard must return to the C
-            // step instead of leaving Send Compose with no visible editor.
-            store.tutorialCancelEditor()
-        }
         ui.closeOverlay()
         if let context {
             _ = DraftEditorLifecycleOrchestrator.cleanupDiscardStaging(
@@ -171,9 +166,6 @@ extension ComposeView {
 
     func closeForAccessibilityEscape() {
         guard !isSending else { return }
-        if store.isTutorialMode {
-            store.tutorialCancelEditor()
-        }
         ui.closeOverlay()
     }
 
@@ -219,8 +211,6 @@ extension ComposeView {
     private func focusContext(
         for generation: UUID
     ) -> ComposeAttachmentCompletionContext {
-        // Tutorial compose has no account, but still needs generation-owned
-        // editor focus. Empty is a local focus sentinel, never an engine scope.
         ComposeAttachmentCompletionContext(
             generation: generation,
             accountID: composeAccountID ?? "",

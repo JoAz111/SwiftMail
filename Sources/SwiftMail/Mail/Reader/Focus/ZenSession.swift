@@ -10,14 +10,6 @@ extension MailStore {
 
     @discardableResult
     func startZenSession() -> Bool {
-        if isTutorialMode {
-            zenTotal = threads.count
-            zenActioned = 0
-            zenStartedAt = Date()
-            zenMessages = []
-            if selectedThreadID == nil { selectedThreadID = threads.first?.id }
-            return true
-        }
         guard allowsInboxTriage else { return false }
         zenTotal = threads.count
         zenActioned = 0
@@ -87,10 +79,6 @@ extension MailStore {
         let accountID = visibleAccountID
         zenMessages = []
         guard let id = selectedThreadID else { return }
-        if isTutorialMode {
-            zenMessages = tutorialMessages[id] ?? []
-            return
-        }
         await waitForEngineAccount()
         guard !Task.isCancelled, selectedThreadID == id, visibleAccountID == accountID else { return }
         let latest: MailMessage?

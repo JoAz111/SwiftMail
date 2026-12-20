@@ -108,9 +108,6 @@ extension NativeSwiftMailEngine {
         }
     }
 
-    func completeTutorial(choices: [String: String]) async throws {
-        try persistence.completeTutorial(choices: choices)
-    }
 
     func setAISetting(key: String, value: String) async throws {
         try persistence.setMetaValue(accountID: "", key: key, value: value)

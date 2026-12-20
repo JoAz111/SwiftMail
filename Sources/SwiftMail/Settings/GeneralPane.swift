@@ -204,7 +204,7 @@ struct MailboxAccessSheet: View {
     @Bindable var auth: AuthState
     @Bindable var settings: SettingsStore
     @Environment(\.dismiss) private var dismiss
-    @State private var access = GoogleMailboxAccess(clientID: NativeOAuthClient.Configuration.live().clientID ?? "")
+    @State private var access = MailboxAccess.newAccount()
     @State var loaded = false
     @State var error: String?
 

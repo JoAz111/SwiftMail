@@ -117,13 +117,6 @@ the access token in process memory for five minutes, invalidating it on sign-out
 or an authentication failure. This removes synchronous Security.framework IPC
 from every request without expanding the long-lived credential boundary.
 
-The native first-run motion scenes also run a finite, cancellation-aware Swift
-concurrency timeline and settle on their final frame. They do not use a
-continuously cycling `PhaseAnimator`, and they resolve without animation when
-the scene is inactive, Reduce Motion is enabled, Low Power Mode is active, or
-the process reaches a serious/critical thermal state. This keeps onboarding
-motion from holding SwiftUI's display cycle active after its visual story ends.
-
 ## Verification
 
 Run `bash scripts/offscreen-goldens.sh --large` from the repository root. It seeds 10,000 synthetic conversations, traverses 200 pages and checks the cached launch snapshot. For timing and visual comparisons, see [the benchmark guide](benchmarks.md).

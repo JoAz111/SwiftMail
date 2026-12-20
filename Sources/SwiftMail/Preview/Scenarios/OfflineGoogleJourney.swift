@@ -73,7 +73,10 @@ enum OfflineGoogleJourney {
     static func run() async throws {
         let store = Credentials()
         let client = makeClient(store)
-        let a = GoogleMailboxAccess(clientID: "123-a.apps.googleusercontent.com", idleEnabled: true, calendarAccess: true)
+        var a = MailboxAccess.newAccount()
+        a.clientID = "123-a.apps.googleusercontent.com"
+        a.idleEnabled = true
+        guard a.calendarEnabled else { throw Failure("New Google accounts must request mail and calendar") }
         let b = GoogleMailboxAccess(clientID: "456-b.apps.googleusercontent.com")
         let first = try await client.finishOAuth(callbackURL: redirect(client, a, "one"))
         let second = try await client.finishOAuth(callbackURL: redirect(client, b, "two"))

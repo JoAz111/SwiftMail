@@ -16,7 +16,6 @@ extension MailStore {
         id: MailThread.ID
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
         if openedThreadID == id { pendingRead = nil }
-        guard !isTutorialMode else { return Task { .localFailure(.unexpectedOutput) } }
         guard let accountID = visibleAccountID else { return Task { .localFailure(.missingAccount) } }
         guard !id.isEmpty,
               let currentUnread = projectedThread(id: id)?.isUnread
@@ -53,7 +52,6 @@ extension MailStore {
     func markThreadRead(
         id: MailThread.ID
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        guard !isTutorialMode else { return Task { .localFailure(.unexpectedOutput) } }
         guard let accountID = visibleAccountID else { return Task { .localFailure(.missingAccount) } }
         guard !id.isEmpty,
               let currentUnread = projectedThread(id: id)?.isUnread

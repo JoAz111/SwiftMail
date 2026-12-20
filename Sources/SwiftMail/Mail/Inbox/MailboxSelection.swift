@@ -6,13 +6,6 @@ extension MailStore {
     func selectMailbox(_ m: Mailbox) {
         draftOpenToken &+= 1
         clearBulkSelection()
-        if isTutorialMode {
-            guard m == .inbox || m == .snoozed || m == .sent else { return }
-            mailbox = m
-            closeThread()
-            syncTutorialThreads()
-            return
-        }
         selectedUserLabelID = nil
         mailbox = m
         resetThreadListViewport()
@@ -200,7 +193,7 @@ extension MailStore {
         page: MailThreadPage,
         unreadInboxCount: Int
     ) {
-        guard visibleAccountID == nil, threadCache.isEmpty, !isTutorialMode else { return }
+        guard visibleAccountID == nil, threadCache.isEmpty else { return }
         visibleAccountID = accountID
         activeAccountEmail = email
         let inbox = visibleThreads(page.threads, in: .inbox)

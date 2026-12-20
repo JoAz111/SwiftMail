@@ -7,7 +7,7 @@ import Testing
 @Suite("Working orb geometry")
 struct WorkingOrbGeometryTests {
     @Test func bundledMetalPipelineIsPreparedBeforeTheButtonIsClicked() throws {
-        let source = try viewSource("Onboarding/Motion/WorkingOrbView.swift")
+        let source = try viewSource("Mail/Reader/WorkingOrbView.swift")
 
         #expect(source.contains("static let shared = try? WorkingOrbMetalContext()"))
         #expect(source.contains("device.makeDefaultLibrary(bundle: .module)"))

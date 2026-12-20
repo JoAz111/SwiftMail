@@ -819,30 +819,6 @@ struct ComposeAttachmentLifecycleTests {
         #expect(!replySend.contains("focusBodyEditor()"))
     }
 
-    @Test func tutorialComposeOwnsARealAccountAndFocusesTheBodyEditor() throws {
-        let compose = try viewSource("Mail/Compose/ComposeView.swift")
-        let seed = try declarationBlock(startingWith: "private func seedComposeFields()", in: compose)
-        let tutorialBranch = try #require(seed.range(of: "if store.isTutorialMode"))
-        let prefillBranch = try #require(seed.range(of: "if let prefill = store.composePrefill"))
-        let tutorialSeed = seed[tutorialBranch.lowerBound..<prefillBranch.lowerBound]
-
-        #expect(tutorialSeed.contains("composeAccountID = store.composeAccountID"))
-        #expect(tutorialSeed.contains("to = \"friend@example.com\""))
-        #expect(tutorialSeed.contains("focusBodyEditor()"))
-    }
-
-    @Test func tutorialOffersSkipAndKeyboardCompletion() throws {
-        let onboarding = try viewSource("Onboarding/OnboardingView.swift")
-        let zenCelebration = try viewSource("Mail/Reader/Focus/ZenModeView.swift")
-        let celebration = try declarationBlock(
-            startingWith: "private var tutorialCelebration: some View",
-            in: zenCelebration
-        )
-
-        #expect(onboarding.contains("Button(\"Skip tutorial\")"))
-        #expect(celebration.contains("Press Esc to continue."))
-    }
-
     @Test func canonicalForwardReplacementPreservesUserAuthoredHTMLWithoutMarkers() {
         var body = ComposeForwardBodyState(
             userHTML: "<p>signature</p>",

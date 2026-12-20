@@ -8,7 +8,6 @@ extension MailStore {
         operationID: String,
         threadID: MailThread.ID
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        guard !isTutorialMode else { return Task { .localFailure(.unexpectedOutput) } }
         guard let accountID = visibleAccountID else { return Task { .localFailure(.missingAccount) } }
         guard !threadID.isEmpty,
               let removal = optimisticRemoval(of: threadID)

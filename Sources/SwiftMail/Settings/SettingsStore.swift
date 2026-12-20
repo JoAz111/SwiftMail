@@ -30,8 +30,6 @@ final class SettingsStore {
     var undoSendDelaySeconds = 10
     var splitInbox = SplitInboxSettings()
     var generalLoaded = false
-    var onboardingCompleted = false
-    var onboardingLoaded = false
     private(set) var activeNotificationAccountID: Account.ID?
     private var notificationPreferences: [Account.ID: (enabled: Bool, sound: Bool)] = [:]
     var isDefaultMailApp = false
@@ -105,13 +103,6 @@ final class SettingsStore {
         diagnosticsExportError = nil
     }
 
-    /// True only once the backend meta has been read and says onboarding is
-    /// still pending — prevents flashing the onboarding screen at returning
-    /// users during the async meta load on cold launch.
-    var shouldShowOnboarding: Bool {
-        !AppLaunchEnvironment.isUITesting() && onboardingLoaded && !onboardingCompleted
-    }
-
     /// Primary send-as identity's signature HTML (empty if none), used to
     /// prefill the compose and reply editors. Prefer the primary identity, then the first.
     var primarySignatureHTML: String {
@@ -158,12 +149,6 @@ final class SettingsStore {
         ai.classificationEnabled = splitInbox.mode == .ai
         generalLoaded = true
         isDefaultMailApp = defaultMailAppManager.isDefaultMailApp()
-    }
-
-    func loadOnboarding() async {
-        guard !onboardingLoaded else { return }
-        onboardingCompleted = (try? await engine.metaValue(key: "onboarding_completed")) == "1"
-        onboardingLoaded = true
     }
 
     func activateNotificationAccount(_ accountID: Account.ID?) async {

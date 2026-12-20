@@ -779,28 +779,6 @@ private func message(
 }
 
 @MainActor
-@Test func messageLevelReplyStateRejectsUnknownTargetsAndKeepsTheSelectedMessage() throws {
-    let store = makeTestMailStore(engine: PreviewSwiftMailEngine())
-    store.startTutorial()
-    let sarah = try #require(store.threads.first { $0.id == "tut-sarah" })
-    store.open(sarah)
-    store.tutorialSimulateSarahReply()
-    #expect(store.openedMessages.map(\.id) == ["msg-sarah-1", "msg-sarah-2"])
-
-    store.showReplyCard(mode: .reply, targetMessageID: "not-in-this-thread")
-    #expect(!store.isReplyCardVisible)
-
-    store.showReplyCard(mode: .replyAll, targetMessageID: "msg-sarah-1")
-
-    #expect(store.isReplyCardVisible)
-    #expect(store.replyTargetMessageID == "msg-sarah-1")
-    #expect(store.replyContext?.targetMessageID == "msg-sarah-1")
-
-    store.hideReplyCard()
-    #expect(store.replyTargetMessageID == nil)
-}
-
-@MainActor
 @Test func collapsedReplyDraftAcknowledgesOneDraftPerTargetUntilSendOrDiscard() async throws {
     let store = makeTestMailStore(engine: PreviewSwiftMailEngine())
     await store.load()

@@ -10,8 +10,7 @@ extension MailStore {
         slot: DraftEditorSlot,
         takeover: Bool = false
     ) async -> DraftAutosaveBeginResult {
-        guard !isTutorialMode,
-              let accountID = explicitAccountID ?? visibleAccountID,
+        guard let accountID = explicitAccountID ?? visibleAccountID,
               !draftID.isEmpty else { return .unavailable }
         return await engine.beginDraftAutosave(
             accountID: accountID,
@@ -26,7 +25,6 @@ extension MailStore {
         _ snapshot: DraftAutosaveSnapshot,
         in session: DraftAutosaveSession
     ) async -> Bool {
-        guard !isTutorialMode else { return false }
         return await engine.stageDraftAutosave(snapshot, in: session)
     }
 
@@ -57,7 +55,6 @@ extension MailStore {
         _ snapshot: DraftAutosaveSnapshot,
         in session: DraftAutosaveSession
     ) async -> Bool {
-        guard !isTutorialMode else { return false }
         return await engine.prepareDraftAutosaveForSend(snapshot, in: session)
     }
 
@@ -75,8 +72,7 @@ extension MailStore {
         _ draft: DraftSaveRequest,
         accountID explicitAccountID: Account.ID? = nil
     ) -> Task<MailOperationAdapterResult<MailOperationDraftResult>, Never> {
-        guard !isTutorialMode,
-              let accountID = explicitAccountID ?? visibleAccountID
+        guard let accountID = explicitAccountID ?? visibleAccountID
         else { return Task { .localFailure(.missingAccount) } }
         guard !draft.draftID.isEmpty else { return Task { .localFailure(.emptyResource) } }
         let capturedDraft = draft
@@ -130,8 +126,7 @@ extension MailStore {
 
     @MainActor
     func restoreDraft(id: String, accountID explicitAccountID: Account.ID? = nil) async -> MailDraftRestoreResult {
-        guard !isTutorialMode,
-              let accountID = explicitAccountID ?? visibleAccountID
+        guard let accountID = explicitAccountID ?? visibleAccountID
         else { return .localFailure(.missingAccount) }
         guard !id.isEmpty else { return .localFailure(.emptyResource) }
         let key = DraftOperationKey(accountID: accountID, draftID: id)
@@ -159,8 +154,7 @@ extension MailStore {
 
     @MainActor
     func beginDraft(threadID: MailThread.ID) async -> Bool {
-        guard !isTutorialMode,
-              let accountID = visibleAccountID,
+        guard let accountID = visibleAccountID,
               !threadID.isEmpty
         else { return false }
         draftOpenToken &+= 1
@@ -189,8 +183,7 @@ extension MailStore {
     func deleteDraftThread(
         threadID: MailThread.ID
     ) -> Task<MailOperationAdapterResult<MailOperationDeleteDraftDisposition>, Never> {
-        guard !isTutorialMode,
-              mailbox == .drafts,
+        guard mailbox == .drafts,
               let accountID = visibleAccountID,
               !threadID.isEmpty,
               let removal = optimisticRemoval(of: threadID)
@@ -226,8 +219,7 @@ extension MailStore {
         id: String,
         accountID explicitAccountID: Account.ID? = nil
     ) -> Task<MailOperationAdapterResult<MailOperationDeleteDraftDisposition>, Never> {
-        guard !isTutorialMode,
-              let accountID = explicitAccountID ?? visibleAccountID
+        guard let accountID = explicitAccountID ?? visibleAccountID
         else { return Task { .localFailure(.missingAccount) } }
         guard !id.isEmpty else { return Task { .localFailure(.emptyResource) } }
         let capturedID = id

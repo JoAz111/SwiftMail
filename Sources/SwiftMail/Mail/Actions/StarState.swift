@@ -13,7 +13,6 @@ extension MailStore {
     func toggleStarred(
         threadID: MailThread.ID
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        guard !isTutorialMode else { return Task { .localFailure(.unexpectedOutput) } }
         guard let accountID = visibleAccountID else { return Task { .localFailure(.missingAccount) } }
         guard !threadID.isEmpty,
               let thread = projectedThread(id: threadID)

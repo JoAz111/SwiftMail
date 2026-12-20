@@ -11,11 +11,6 @@ extension MailStore {
     func snoozeSelected(
         until timestamp: Int64
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        if isTutorialMode {
-            tutorialRemoveSelected(moveToSnoozed: true)
-            if currentTutorialStep.id == .snooze { advanceTutorialStep() }
-            return Task { .localFailure(.unexpectedOutput) }
-        }
         guard let targetID = selectedThreadID else {
             return Task { .localFailure(.emptyResource) }
         }
@@ -30,10 +25,6 @@ extension MailStore {
         id targetID: MailThread.ID,
         until timestamp: Int64
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        if isTutorialMode {
-            selectedThreadID = targetID
-            return snoozeSelected(until: timestamp)
-        }
         guard let accountID = visibleAccountID, !targetID.isEmpty else {
             return Task { .localFailure(visibleAccountID == nil ? .missingAccount : .emptyResource) }
         }
@@ -81,7 +72,6 @@ extension MailStore {
         threadID: MailThread.ID,
         dueAt: Int64?
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        guard !isTutorialMode else { return Task { .localFailure(.unexpectedOutput) } }
         guard let accountID = visibleAccountID else { return Task { .localFailure(.missingAccount) } }
         guard !threadID.isEmpty else { return Task { .localFailure(.emptyResource) } }
         let previous = projectedFollowUpDueAt(threadID: threadID)

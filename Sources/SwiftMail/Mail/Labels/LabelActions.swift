@@ -10,8 +10,7 @@ extension MailStore {
         applied: Bool,
         threadID: MailThread.ID
     ) -> Task<Bool, Never> {
-        guard !isTutorialMode,
-              let accountID = visibleAccountID,
+        guard let accountID = visibleAccountID,
               !threadID.isEmpty,
               !label.id.isEmpty else { return Task { false } }
         let current = labelIDs(for: threadID).contains(label.id)
@@ -76,7 +75,6 @@ extension MailStore {
               !userLabels.contains(where: {
                   $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame
               }),
-              !isTutorialMode,
               let accountID = visibleAccountID
         else { return Task { nil } }
 
@@ -124,7 +122,6 @@ extension MailStore {
         pastel: LabelPastel
     ) -> Task<Bool, Never> {
         guard !pendingLabelIDs.contains(label.id),
-              !isTutorialMode,
               let accountID = visibleAccountID,
               label.colorHex?.caseInsensitiveCompare(pastel.backgroundHex) != .orderedSame
         else { return Task { false } }
@@ -156,7 +153,6 @@ extension MailStore {
     @MainActor
     func deleteLabel(_ label: GmailLabel) -> Task<Bool, Never> {
         guard !pendingLabelIDs.contains(label.id),
-              !isTutorialMode,
               let accountID = visibleAccountID,
               let index = userLabels.firstIndex(where: { $0.id == label.id })
         else { return Task { false } }

@@ -167,7 +167,6 @@ protocol SwiftMailEngine: ScheduleProvider {
     func parseSnoozeDate(_ input: String) async throws -> SnoozeOption?
 
     // MARK: Settings
-    func completeTutorial(choices: [String: String]) async throws
     func aiSettings() async throws -> AISettings
     func setAISetting(key: String, value: String) async throws
     func mailIntelligenceAvailability() -> MailIntelligenceAvailability

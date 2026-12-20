@@ -13,8 +13,6 @@ struct ReadingPaneView: View {
     @Bindable var settings: SettingsStore
     @Bindable var intelligence: IntelligenceStore
     let titlebarLeadingInset: CGFloat
-    var mailChromeDisabled = false
-    var replyEditorEnabled = true
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(AvatarStore.self) var avatars
@@ -77,9 +75,6 @@ struct ReadingPaneView: View {
                     .frame(height: LayoutMetrics.titlebarHeight)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(alignment: .bottom) { Divider().overlay(AppPalette.border) }
-                    .disabled(mailChromeDisabled)
-                    .allowsHitTesting(!mailChromeDisabled)
-                    .accessibilityHidden(mailChromeDisabled)
                 }
 
                 // Per-message cards (sender headers live inside the HTML).
@@ -200,9 +195,6 @@ struct ReadingPaneView: View {
                                         replyActions
                                     }
                                 }
-                                .disabled(mailChromeDisabled)
-                                .allowsHitTesting(!mailChromeDisabled)
-                                .accessibilityHidden(mailChromeDisabled)
                             } else {
                                 ContentUnavailableView("No email selected", systemImage: "envelope")
                                     .foregroundStyle(AppPalette.textMuted)
@@ -236,9 +228,9 @@ struct ReadingPaneView: View {
                             }
                             .offset(inlineReplyOverlayOffset)
                             .opacity(inlineReplyOverlayVisible ? 1 : 0)
-                            .disabled(!replyEditorEnabled || !inlineReplyOverlayVisible)
-                            .allowsHitTesting(replyEditorEnabled && inlineReplyOverlayVisible)
-                            .accessibilityHidden(!replyEditorEnabled || !inlineReplyOverlayVisible)
+                            .disabled(!inlineReplyOverlayVisible)
+                            .allowsHitTesting(inlineReplyOverlayVisible)
+                            .accessibilityHidden(!inlineReplyOverlayVisible)
                         }
                         .coordinateSpace(name: "reading-conversation")
                         .frame(maxWidth: .infinity)

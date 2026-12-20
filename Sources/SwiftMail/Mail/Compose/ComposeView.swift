@@ -306,7 +306,7 @@ struct ComposeView: View {
         .accessibilityAction(.escape) { closeForAccessibilityEscape() }
         // Single seeding point when the compose overlay opens. Doing it all
         // here (rather than a separate composePrefill watcher) keeps the
-        // forward / new-message / tutorial cases deterministic — a forward
+        // forward / new-message cases deterministic — a forward
         // stages composePrefill *before* flipping the overlay, so it is
         // already present when this fires.
         .onChange(of: ui.overlay) { oldOverlay, newOverlay in

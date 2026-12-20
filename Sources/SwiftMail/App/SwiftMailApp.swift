@@ -80,7 +80,7 @@ struct SwiftMailApp: App {
         )
         let auth = AuthState(engine: engine, startsEngineAutomatically: false)
         let settings = Self.makeSettingsStore(engine: engine, diagnostics: DiagnosticsEnvironment.shared)
-        snapshot?.apply(auth: auth, settings: settings, store: mailStore)
+        snapshot?.apply(auth: auth, store: mailStore)
         self.store = mailStore
         self.auth = auth
         self.settings = settings
@@ -150,10 +150,8 @@ struct SwiftMailApp: App {
     }
 
     private var usesFirstRunWindowMinimum: Bool {
-        guard let auth, let settings else { return true }
+        guard let auth else { return true }
         return !auth.isSignedIn
-            || !settings.onboardingLoaded
-            || !settings.onboardingCompleted
     }
 
     var body: some Scene {
@@ -232,7 +230,6 @@ struct SwiftMailApp: App {
                                 Task { await store.refreshUnreadInboxCount() }
                                 await auth.refresh()
                                 settings.handleActiveAccountChange(id: auth.activeAccountID)
-                                await settings.loadOnboarding()
                             }
                             .task {
                                 ApplicationActivityState.shared.update(from: NSApp)
@@ -283,8 +280,8 @@ struct SwiftMailApp: App {
         .commands {
             SwiftMailAboutCommands()
 
-            let canNavigate = auth?.isSignedIn == true && settings?.onboardingCompleted == true
-                && store?.isTutorialMode == false && ui.overlay == .none && !ui.showSettings
+            let canNavigate = auth?.isSignedIn == true
+                && ui.overlay == .none && !ui.showSettings
                 && !ui.showAccountMenu && !ui.showLabelPicker && !ui.showFollowUpPicker
                 && !ui.showSnoozePicker && (!ui.showsCalendar || schedule?.presenting == false)
             CommandMenu("Navigate") {
@@ -304,7 +301,7 @@ struct SwiftMailApp: App {
                     ui.toggle(.compose)
                 }
                 .keyboardShortcut("c")
-                .disabled(ui.showsCalendar || auth?.isSignedIn != true || settings?.onboardingCompleted != true)
+                .disabled(ui.showsCalendar || auth?.isSignedIn != true)
             }
 
             CommandMenu("Message") {

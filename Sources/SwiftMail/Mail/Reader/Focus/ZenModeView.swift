@@ -70,9 +70,7 @@ struct ZenModeView: View {
         ZStack {
             AppPalette.bgPrimary.ignoresSafeArea()
 
-            if store.isTutorialCelebrating {
-                tutorialCelebration
-            } else if store.isZenEmpty {
+            if store.isZenEmpty {
                 emptyState
             } else if store.isZenCelebrating {
                 celebration
@@ -274,47 +272,5 @@ struct ZenModeView: View {
         let minutes = elapsed / 60
         let seconds = elapsed % 60
         return minutes > 0 ? "\(minutes)m \(String(format: "%02d", seconds))s" : "\(seconds)s"
-    }
-
-    /// Calm tutorial handoff. No auto-exit — Esc is the documented dismissal
-    /// and is routed by TutorialKeyRouter to finishTutorial.
-    private var tutorialCelebration: some View {
-        VStack(spacing: 0) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(OnboardingVisualStyle.ink)
-                .frame(width: 48, height: 48)
-                .background(Color.white.opacity(0.92), in: Circle())
-                .padding(.top, 36)
-
-            Text("You know the flow.")
-                .mailTypography(34, .semibold)
-                .tracking(-0.75)
-                .foregroundStyle(OnboardingVisualStyle.inkText)
-                .padding(.top, 20)
-
-            Text("You finished the tutorial.")
-                .mailTypography(13)
-                .foregroundStyle(OnboardingVisualStyle.inkSecondary)
-                .padding(.top, 10)
-
-            OnboardingKeycap(text: "Esc", compact: true)
-                .padding(.top, 22)
-
-            Text("Press Esc to continue.")
-                .mailTypography(10.5)
-                .foregroundStyle(OnboardingVisualStyle.inkMuted)
-                .multilineTextAlignment(.center)
-                .padding(.top, 12)
-        }
-        .padding(34)
-        .frame(maxWidth: 540)
-        .background(OnboardingVisualStyle.ink, in: RoundedRectangle(cornerRadius: 24))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24)
-                .stroke(OnboardingVisualStyle.inkHairline, lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.24), radius: 30, y: 14)
-        .padding(30)
     }
 }

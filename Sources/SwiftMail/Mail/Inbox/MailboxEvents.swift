@@ -18,7 +18,6 @@ extension MailStore {
                 draftDurabilityDegradedAccountIDs.contains($0)
             } ?? false
         }
-        guard !isTutorialMode else { return }
         if event.kind == .actionRejected {
             if event.rejectedActionKind == .send, let actionID = event.sourceActionID {
                 pendingSends.removeAll { $0.accountID == event.accountID && $0.actionID == actionID }

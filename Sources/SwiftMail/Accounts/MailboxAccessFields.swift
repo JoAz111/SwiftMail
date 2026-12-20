@@ -2,6 +2,18 @@
 
 import SwiftUI
 
+extension MailboxAccess {
+    static func newAccount(microsoft: Bool = false) -> Self {
+        let clientID = microsoft ? "" : NativeOAuthClient.Configuration.live().clientID ?? ""
+        return Self(microsoft: microsoft, clientID: clientID, calendarAccess: true)
+    }
+
+    var setupGuide: URL {
+        let provider = isMicrosoft ? "microsoft" : "google"
+        return URL(string: "https://github.com/JoAz111/SwiftMail/blob/main/docs/setup/" + provider + "-setup.md")!
+    }
+}
+
 struct MailboxAccessFields: View {
     @Binding var access: GoogleMailboxAccess
 
@@ -13,8 +25,8 @@ struct MailboxAccessFields: View {
                 Picker("Account", selection: Binding(
                     get: { access.isMicrosoft },
                     set: { microsoft in
-                        let google = NativeOAuthClient.Configuration.live().clientID ?? ""
-                        access = MailboxAccess(microsoft: microsoft, clientID: microsoft ? "" : google)
+                        guard microsoft != access.isMicrosoft else { return }
+                        access = .newAccount(microsoft: microsoft)
                     }
                 )) {
                     Text("Google").tag(false)
@@ -30,9 +42,9 @@ struct MailboxAccessFields: View {
                 Text("Use a public client registered for this redirect URI.").mailTypography(12)
                 Text("msauth.app.swiftmail.mac://auth").font(.system(.caption, design: .monospaced))
                     .textSelection(.enabled)
-                Toggle("Use Outlook Calendar", isOn: $access.calendarEnabled)
+                Toggle("Include Outlook Calendar", isOn: $access.calendarEnabled)
                     .accessibilityIdentifier("microsoft-calendar")
-                Text("SwiftMail requests permission to read, manage and send mail. Calendar access is optional.")
+                Text(access.calendarEnabled ? "One sign-in connects Outlook Mail and Calendar." : "Connect Outlook Mail only.")
                     .mailTypography(12).fixedSize(horizontal: false, vertical: true)
             } else {
                 googleFields
@@ -51,10 +63,10 @@ struct MailboxAccessFields: View {
             .accessibilityLabel("Google OAuth client ID")
             .accessibilityIdentifier("google-client-id")
             Text(access.clientID.isEmpty || access.isValid
-                 ? "Use the iOS client ID from your own Google Cloud project."
+                 ? "Use your Google Cloud iOS client ID. Enable the Gmail API and, for events, the Google Calendar API."
                  : "Enter the full client ID ending in .apps.googleusercontent.com.")
                 .foregroundStyle(access.clientID.isEmpty || access.isValid ? AppPalette.textSecondary : AppPalette.statusError)
-            Toggle("Use Google Calendar", isOn: $access.calendarEnabled)
+            Toggle("Include Google Calendar", isOn: $access.calendarEnabled)
                 .accessibilityIdentifier("google-calendar")
                 .help("Enable Google Calendar API in your project to view calendars and manage events.")
             Toggle("Listen for new mail with IMAP IDLE", isOn: $access.idleEnabled)

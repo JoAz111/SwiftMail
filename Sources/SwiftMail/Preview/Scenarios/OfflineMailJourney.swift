@@ -239,7 +239,6 @@ enum OfflineMailJourney {
         let transport = SampleTransport(folder: folder, interrupt: false, windowSample: true)
         try await pageArchive(database: db, transport: transport)
         try db.markAccountSynced(accountID: "large", historyID: "21", needsFullSync: false)
-        try db.setMetaValue(accountID: "", key: "onboarding_completed", value: "1")
         try db.setMetaValue(accountID: "", key: "window_sample_version", value: "1")
         let engine = NativeSwiftMailEngine(persistence: db, gmailServiceFactory: { _ in transport })
         guard let snapshot = await LaunchSnapshot.read(from: engine),

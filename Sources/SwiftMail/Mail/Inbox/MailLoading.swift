@@ -14,10 +14,6 @@ extension MailStore {
     ///   leave remote reconciliation to the background sync pass.
     @MainActor
     func load(force: Bool = false, localOnly: Bool = false) async {
-        if isTutorialMode {
-            syncTutorialThreads()
-            return
-        }
         let key = currentThreadCacheKey
         if !force, let cached = threadCache[key] {
             applyThreads(cached)

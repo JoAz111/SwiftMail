@@ -6,11 +6,6 @@ extension MailStore {
     @discardableResult
     @MainActor
     func archiveSelected() -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        if isTutorialMode {
-            tutorialRemoveSelected(moveToSnoozed: false)
-            if currentTutorialStep.id == .archive { advanceTutorialStep() }
-            return Task { .localFailure(.unexpectedOutput) }
-        }
         guard allowsInboxTriage else { return Task { .localFailure(.unexpectedOutput) } }
         guard let selectedThreadID else { return Task { .localFailure(.emptyResource) } }
         return archiveThread(id: selectedThreadID)
@@ -21,10 +16,6 @@ extension MailStore {
     func archiveThread(
         id threadID: MailThread.ID
     ) -> Task<MailOperationAdapterResult<MailOperationMailboxDisposition>, Never> {
-        if isTutorialMode {
-            selectedThreadID = threadID
-            return archiveSelected()
-        }
         guard allowsInboxTriage else { return Task { .localFailure(.unexpectedOutput) } }
         guard let accountID = visibleAccountID else { return Task { .localFailure(.missingAccount) } }
         guard !threadID.isEmpty else { return Task { .localFailure(.emptyResource) } }

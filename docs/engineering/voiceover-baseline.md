@@ -13,20 +13,14 @@ technology, result, defects, and retest evidence below.
 4. Use sample accounts that cover unread mail, a multi-message thread,
    attachments, custom labels, drafts, Spam, Trash and an expired Google sign-in. Use fictional data.
 
-## Sign-in and onboarding
+## Account setup
 
-1. Launch signed out. Confirm the product story is not repeated as noisy image
-   content and “Continue with Google” is named, enabled, and reachable by
-   keyboard.
+1. Launch signed out. Choose Google or Microsoft with the keyboard and enter a
+   client ID. Confirm the Calendar switch starts on and announces its state.
 2. Force an authentication error. Confirm the error is announced once without
    moving focus or requiring pointer hover.
-3. Complete every onboarding question. Confirm each option is a button with its
-   title, description, and Selected or Not selected state. Confirm Back,
-   Continue, and Skip tutorial are reachable in a logical order.
-4. During the practice tutorial, confirm only the active underlying editor or
-   picker is reachable. Confirm progress has a spoken percentage and the visual
-   animation carries no unique information.
-5. Complete or skip the tutorial. Confirm the inbox becomes reachable and a failed preferences save offers a retry.
+3. Finish sign-in. Confirm the inbox is reachable immediately and Calendar
+   opens for the same account without asking for another login.
 
 ## Mailbox, reading, and Zen Mode
 
@@ -76,11 +70,10 @@ technology, result, defects, and retest evidence below.
 
 ## System accessibility preferences
 
-1. Enable Reduce Motion. Repeat sidebar toggling, Archive, onboarding
-   transitions, tutorial coaching, Zen Mode count changes, and Inbox Zero.
+1. Enable Reduce Motion. Repeat sidebar toggling, Archive, Zen Mode count changes, and Inbox Zero.
    Confirm navigation remains immediate while large movement, pulses, numeric
    rolling, and confetti are absent.
-2. Enable Reduce Transparency. Confirm the sidebar, tutorial error, and
+2. Enable Reduce Transparency. Confirm the sidebar, setup errors, and
    pending-send card use opaque surfaces with readable boundaries.
 3. Enable Increase Contrast and Differentiate Without Color. Confirm focus,
    selection, errors, connection state, plan choice, and label state remain

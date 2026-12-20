@@ -159,15 +159,3 @@ struct ReadingPaneSnapshot: Equatable, Sendable {
     /// replaces its lossy sanitizer output with the current Gmail source.
     var requiresContentRefresh: Bool = false
 }
-
-enum TutorialStepID: String, Equatable, Sendable {
-    case navDown, navUp, archive, reply, sendReply, closeReply
-    case replyAll, closeReplyAll, newEmail, snooze, compose, sendCompose, zenMode, done
-}
-
-struct TutorialStep: Identifiable, Equatable, Sendable {
-    let id: TutorialStepID
-    let key: String?
-    let label: String
-    let display: String?
-}

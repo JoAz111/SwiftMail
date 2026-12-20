@@ -18,8 +18,7 @@ extension ContentView {
 
     @ViewBuilder
     var pickerOverlays: some View {
-        if ui.showSnoozePicker
-            && (!store.isTutorialMode || store.currentTutorialStep.id == .snooze),
+        if ui.showSnoozePicker,
            let threadID = store.openedThreadID ?? store.selectedThreadID {
             SnoozePickerView(
                 store: store,
@@ -37,7 +36,7 @@ extension ContentView {
             )
         }
 
-        if ui.showFollowUpPicker && !store.isTutorialMode,
+        if ui.showFollowUpPicker,
            let threadID = store.openedThreadID ?? store.selectedThreadID {
             SnoozePickerView(
                 store: store,
@@ -50,7 +49,7 @@ extension ContentView {
             )
         }
 
-        if ui.showLabelPicker && !store.isTutorialMode,
+        if ui.showLabelPicker,
            let threadID = store.openedThreadID ?? store.selectedThreadID {
             LabelPickerView(
                 store: store,
@@ -66,62 +65,6 @@ extension ContentView {
         // typed into it while it's mounted but invisible.
         guard overlay != .compose else { return }
         NSApp.keyWindow?.makeFirstResponder(nil)
-    }
-
-    func handleOnboardingExit(_ exit: OnboardingExit, choices: [String: String]) {
-        pendingOnboardingChoices = choices
-        #if SWIFTMAIL_ONBOARDING_HARNESS
-        if isOnboardingHarness {
-            hasCompletedHarnessOnboarding = true
-        }
-        #endif
-        switch exit {
-        case .startTutorial:
-            ui.overlay = .none
-            ui.showAccountMenu = false
-            ui.showSnoozePicker = false
-            ui.showFollowUpPicker = false
-            ui.showLabelPicker = false
-            ui.activeCategory = CategoryMapper.priorityCategory
-            store.startTutorial()
-        case .skipTutorial:
-            resolveTutorialCompletion()
-        }
-    }
-
-    // Keep the tutorial mounted until its local choices are durable.
-    func resolveTutorialCompletion() {
-        guard !completingTutorial else { return }
-        tutorialCompletionError = nil
-        store.cancelTutorialPendingTransitions()
-        #if SWIFTMAIL_ONBOARDING_HARNESS
-        if isOnboardingHarness {
-            pendingOnboardingChoices = [:]
-            ui.closeOverlay()
-            ui.showSnoozePicker = false
-            store.finishTutorial(reloadMailbox: false)
-            Task { @MainActor in
-                await store.load(force: true)
-                await store.prefetchMessages(for: store.threads)
-            }
-            return
-        }
-        #endif
-        completingTutorial = true
-        Task { @MainActor in
-            defer { completingTutorial = false }
-            let choices = pendingOnboardingChoices
-            do {
-                try await settings.finishOnboarding(choices: choices)
-            } catch {
-                tutorialCompletionError = "Couldn’t save your preferences. Please try again."
-                return
-            }
-            pendingOnboardingChoices = [:]
-            ui.closeOverlay()
-            ui.showSnoozePicker = false
-            store.finishTutorial(reloadMailbox: false)
-        }
     }
 
     func applyAppearance() {

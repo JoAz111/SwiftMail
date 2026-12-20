@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 // Reads everything a returning user's first mailbox frame needs in one launch
-// pass (accounts, active account, onboarding flag, first Inbox page, unread
+// pass (accounts, active account, first Inbox page, unread
 // badge) and seeds the stores from it. The existing launch chain still runs
 // afterwards as idempotent background reconciliation.
 
@@ -11,7 +11,6 @@ import Foundation
 struct LaunchSnapshot: Equatable, Sendable {
     let accounts: [Account]
     let activeAccountID: Account.ID?
-    let onboardingCompleted: Bool
     /// Newest Inbox page of the active account; empty without an account.
     let inbox: MailThreadPage
     let unreadInboxCount: Int
@@ -29,12 +28,10 @@ struct LaunchSnapshot: Equatable, Sendable {
 
     private static func readLocally(from engine: any SwiftMailEngine) async throws -> LaunchSnapshot {
         let accounts = try await engine.accounts()
-        let onboardingCompleted = (try? await engine.metaValue(key: "onboarding_completed")) == "1"
         guard !accounts.isEmpty else {
             return LaunchSnapshot(
                 accounts: [],
                 activeAccountID: nil,
-                onboardingCompleted: onboardingCompleted,
                 inbox: MailThreadPage(threads: [], hasMore: false),
                 unreadInboxCount: 0
             )
@@ -56,21 +53,16 @@ struct LaunchSnapshot: Equatable, Sendable {
         return LaunchSnapshot(
             accounts: accounts,
             activeAccountID: activeAccountID,
-            onboardingCompleted: onboardingCompleted,
             inbox: inbox,
             unreadInboxCount: unreadInboxCount
         )
     }
 
-    /// Seeds auth, onboarding, and the Inbox in one main-actor turn so the
+    /// Seeds auth and the Inbox in one main-actor turn so the
     /// next frame can be the mailbox. Stores that already loaded keep their
     /// state; the seed never replaces newer data.
     @MainActor
-    func apply(auth: AuthState, settings: SettingsStore, store: MailStore) {
-        if !settings.onboardingLoaded {
-            settings.onboardingCompleted = onboardingCompleted
-            settings.onboardingLoaded = true
-        }
+    func apply(auth: AuthState, store: MailStore) {
         guard let activeAccountID,
               let account = accounts.first(where: { $0.id == activeAccountID })
         else { return }

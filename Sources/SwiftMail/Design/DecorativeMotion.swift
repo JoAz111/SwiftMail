@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The app-wide gate for decorative motion (working orb,
-// onboarding studies and control feedback). One environment value combines
+// control feedback). One environment value combines
 // Reduce Motion, scene phase, app occlusion, Low Power Mode, and thermal state
 // so each animation pauses the moment any of them changes.
 

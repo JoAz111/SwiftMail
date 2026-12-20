@@ -64,7 +64,7 @@ extension ReplyCardView {
                     }
                     supersedeReplyDraftLifecycle()
                     bodyHTML = ""
-                    if !store.isTutorialMode { store.hideReplyCard() }
+                    store.hideReplyCard()
                 },
                 onFailure: { error in
                     sendError = "Send failed: \(error.localizedDescription)"
@@ -122,7 +122,6 @@ extension ReplyCardView {
         after predecessor: Task<DraftEditorLifecycleLocalBoundaryResult, Never>?
     ) async {
         let generation = attachmentGeneration
-        guard !store.isTutorialMode else { return }
         let result = await DraftEditorLifecycleOrchestrator.restore(
             identity: identity,
             after: predecessor,

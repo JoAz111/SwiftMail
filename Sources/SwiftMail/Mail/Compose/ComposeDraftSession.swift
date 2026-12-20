@@ -58,8 +58,7 @@ extension ComposeView {
         draftSession = nil
         draftNotSaved = false
         draftLocalOnly = false
-        guard !store.isTutorialMode,
-              let identity = activeComposeIdentity else {
+        guard let identity = activeComposeIdentity else {
             draftSessionTask = nil
             return
         }
@@ -85,8 +84,7 @@ extension ComposeView {
     }
 
     func stageComposeUserMutation(_ request: DraftSaveRequest) {
-        guard !store.isTutorialMode,
-              let snapshot = draftRevisionState.recordUserMutation(request),
+        guard let snapshot = draftRevisionState.recordUserMutation(request),
               let sessionTask = draftSessionTask else { return }
         _ = DraftEditorLifecycleOrchestrator.stage(
             snapshot,
@@ -126,7 +124,6 @@ extension ComposeView {
         let identity = activeComposeIdentity
         let restoresPersistedDraft = composeRestoresPersistedDraft
         let loadsPreparedForward = composeLoadsPreparedForward
-        guard !store.isTutorialMode else { return }
         if loadsPreparedForward {
             _ = await predecessor?.value
             await loadPreparedAttachments()
@@ -178,7 +175,6 @@ extension ComposeView {
     func persistComposeDraft(
         forceDelete: Bool = false
     ) -> Task<DraftEditorLifecycleLocalBoundaryResult, Never>? {
-        guard !store.isTutorialMode else { return nil }
         guard let identity = activeComposeIdentity else { return nil }
         guard !draftRevisionState.isClosed else { return draftTeardownTask }
         let close = draftRevisionState.close(

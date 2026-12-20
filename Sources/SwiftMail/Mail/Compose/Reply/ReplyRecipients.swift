@@ -7,7 +7,6 @@ import AppKit
 extension ReplyCardView {
     /// Full reset when the card first appears: recipients from the reply
     /// context, and the editor seeded with the signature
-    /// (skipped in the tutorial, which wants a blank slate to type into).
     func prefill(after predecessor: Task<DraftEditorLifecycleLocalBoundaryResult, Never>? = nil) {
         guard let context = replyContext else { return }
         let mode: DraftMode = context.mode == .replyAll ? .replyAll : .reply
@@ -38,12 +37,8 @@ extension ReplyCardView {
             addressedRecipients: context.addressedRecipients
         )
         let signatureHTML = selectedFromIdentity?.signatureHTML ?? settings.primarySignatureHTML
-        injectedSignatureFooter = store.isTutorialMode
-            ? nil
-            : ComposeChrome.signatureFooter(signatureHTML: signatureHTML)
-        seededBodyHTML = store.isTutorialMode
-            ? ""
-            : ComposeChrome.composeInitialContent(signatureHTML: signatureHTML)
+        injectedSignatureFooter = ComposeChrome.signatureFooter(signatureHTML: signatureHTML)
+        seededBodyHTML = ComposeChrome.composeInitialContent(signatureHTML: signatureHTML)
         seedRecipients(from: context)
         bodyHTML = seededBodyHTML
         seededDraftRequest = replyDraftRequest
@@ -119,13 +114,11 @@ extension ReplyCardView {
     ) -> DraftEditorLifecycleIdentity? {
         let identity: DraftEditorLifecycleIdentity?
         if let accountID {
-            if !store.isTutorialMode,
-               let resumable = resumableReplyIdentities[slot],
+            if let resumable = resumableReplyIdentities[slot],
                resumable.accountID == accountID {
                 identity = resumable
                 replyRestoresPersistedDraft = true
-            } else if !store.isTutorialMode,
-                      let threadID = context.threadID,
+            } else if let threadID = context.threadID,
                       let targetMessageID = context.targetMessageID,
                       let retained = store.collapsedReplyDraft(
                           threadID: threadID,

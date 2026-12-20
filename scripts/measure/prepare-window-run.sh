@@ -3,7 +3,7 @@
 # Build only. Never register, launch or activate the app, or record the desktop.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-unset SWIFTMAIL_ENABLE_GOLDENS SWIFTMAIL_BUILD_WINDOW_SAMPLE SWIFTMAIL_ENABLE_ONBOARDING_HARNESS
+unset SWIFTMAIL_ENABLE_GOLDENS SWIFTMAIL_BUILD_WINDOW_SAMPLE
 unset SWIFTMAIL_CLIENT_ID SWIFTMAIL_DEV_CLIENT_ID SIGN_IDENTITY SIGN_KEYCHAIN
 mkdir -p .build
 run="$(mktemp -d "$PWD/.build/window-run.XXXXXX")"

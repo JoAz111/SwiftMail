@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Defines the app-facing mail, account, compose, attachment, and tutorial contracts
+// Defines the app-facing mail, account, compose, attachment contracts
 // shared across the engine, stores, and SwiftUI. These values do not fetch, persist,
 // sanitize, or render mail; the owning architecture layers perform those operations.
 
@@ -66,7 +66,7 @@ struct MailThread: Identifiable, Equatable, Sendable {
     /// an unsent message as immutable received mail.
     var isDraft: Bool = false
     let bodyPreview: String
-    /// Optional cold-open fallback used by preview/tutorial engines. Native
+    /// Optional cold-open fallback used by preview engines. Native
     /// persistence projections leave this empty and fetch indexed messages.
     let bodyHTML: String
     /// Last-message timestamp; drives Today/Yesterday grouping and row labels.

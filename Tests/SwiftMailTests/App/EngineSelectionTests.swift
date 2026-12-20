@@ -36,38 +36,6 @@ import Testing
     ))
 }
 
-#if SWIFTMAIL_ONBOARDING_HARNESS
-@Test func onboardingHarnessRequiresExactDebugUITestHostAndExplicitArgument() {
-    let arguments = ["SwiftMail", "--swiftmail-onboarding-harness"]
-
-    #expect(AppLaunchEnvironment.usesOnboardingHarness(
-        arguments: arguments,
-        bundleIdentifier: AppLaunchEnvironment.uiTestHostBundleIdentifier,
-        isDebug: true
-    ))
-    #expect(!AppLaunchEnvironment.usesOnboardingHarness(
-        arguments: [],
-        bundleIdentifier: AppLaunchEnvironment.uiTestHostBundleIdentifier,
-        isDebug: true
-    ))
-    #expect(!AppLaunchEnvironment.usesOnboardingHarness(
-        arguments: arguments,
-        bundleIdentifier: "app.swiftmail.mac",
-        isDebug: true
-    ))
-    #expect(!AppLaunchEnvironment.usesOnboardingHarness(
-        arguments: arguments,
-        bundleIdentifier: "\(AppLaunchEnvironment.uiTestHostBundleIdentifier).lookalike",
-        isDebug: true
-    ))
-    #expect(!AppLaunchEnvironment.usesOnboardingHarness(
-        arguments: arguments,
-        bundleIdentifier: AppLaunchEnvironment.uiTestHostBundleIdentifier,
-        isDebug: false
-    ))
-}
-#endif
-
 @Test func previewEngineRequiresDebugAndAnExplicitPreviewOrUITestIdentity() {
     #expect(EngineSelection.kind(environment: ["SWIFTMAIL_ENGINE": "native"], isDebug: true) == .native)
     #expect(EngineSelection.kind(environment: ["SWIFTMAIL_ENGINE": "preview"], isDebug: true) == .preview)
@@ -127,25 +95,6 @@ private struct EngineConstructionTestError: Error, Equatable {}
     )
 
     #expect(runtime.engine is PreviewSwiftMailEngine)
-}
-
-@Test func previewEngineOpensTheDemoInboxUnlessOnboardingIsExplicitlyRequested() async throws {
-    let inboxEngine = try EngineSelection.makeEngine(
-        environment: ["SWIFTMAIL_ENGINE": "preview"],
-        isDebug: true,
-        native: { throw EngineConstructionTestError() }
-    )
-    let onboardingEngine = try EngineSelection.makeEngine(
-        environment: [
-            "SWIFTMAIL_ENGINE": "preview",
-            "SWIFTMAIL_PREVIEW_ONBOARDING": "1",
-        ],
-        isDebug: true,
-        native: { throw EngineConstructionTestError() }
-    )
-
-    #expect(try await inboxEngine.metaValue(key: "onboarding_completed") == "1")
-    #expect(try await onboardingEngine.metaValue(key: "onboarding_completed") == nil)
 }
 
 @Test func makeEngineStillThrowsInDebugWithoutExplicitPreviewOptIn() {

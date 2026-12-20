@@ -20,7 +20,8 @@ enum OfflineGraphJourney {
                 "token_type": "Bearer" as NSString, "expires_in": 3600 as NSNumber
             ])
         }
-        let grant = MailboxAccess(microsoft: true, clientID: UUID().uuidString, calendarAccess: true)
+        var grant = MailboxAccess.newAccount(microsoft: true)
+        grant.clientID = UUID().uuidString
         let login = try await client.startOAuth(access: grant)
         guard login.authURL.contains("code_challenge="), login.authURL.contains("Calendars.ReadWrite") else {
             throw Failure("Missing Graph scope or PKCE")

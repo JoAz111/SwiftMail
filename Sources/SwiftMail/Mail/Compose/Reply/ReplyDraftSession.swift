@@ -103,8 +103,7 @@ extension ReplyCardView {
         draftSession = nil
         draftNotSaved = false
         draftLocalOnly = false
-        guard !store.isTutorialMode,
-              let identity = activeDraftIdentity else {
+        guard let identity = activeDraftIdentity else {
             draftSessionTask = nil
             return
         }
@@ -130,8 +129,7 @@ extension ReplyCardView {
     }
 
     func stageReplyUserMutation(_ request: DraftSaveRequest) {
-        guard !store.isTutorialMode,
-              let snapshot = draftRevisionState.recordUserMutation(request),
+        guard let snapshot = draftRevisionState.recordUserMutation(request),
               let sessionTask = draftSessionTask else { return }
         _ = DraftEditorLifecycleOrchestrator.stage(
             snapshot,
@@ -167,8 +165,7 @@ extension ReplyCardView {
     func closeReplyDraftSession(
         forceDelete: Bool = false
     ) -> Task<DraftEditorLifecycleLocalBoundaryResult, Never>? {
-        guard !store.isTutorialMode,
-              let identity = activeDraftIdentity else { return nil }
+        guard let identity = activeDraftIdentity else { return nil }
         guard !draftRevisionState.isClosed else { return draftTeardownTask }
         let close = draftRevisionState.close(
             isEmpty: !hasReplyUserContent,

@@ -45,7 +45,6 @@ struct DesignSystemTests {
     func primaryChromeUsesSharedTokens() throws {
         let sidebar = try source("App/Sidebar/SidebarView.swift")
         let settings = try source("Settings/SettingsView.swift")
-        let onboarding = try source("Onboarding/Motion/OnboardingVisuals.swift")
         let about = try source("Settings/SwiftMailAboutView.swift")
         let compose = try source("Mail/Compose/ComposeChrome.swift")
 
@@ -56,7 +55,6 @@ struct DesignSystemTests {
         #expect(settings.contains("private struct SettingsGroupDivider: View"))
         #expect(settings.contains(".settingsGroupSurface()"))
         #expect(settings.contains("in: RoundedRectangle(cornerRadius: LayoutMetrics.navigationRadius)"))
-        #expect(onboarding.contains("in: Capsule()"))
         #expect(about.contains(".background(AppPalette.bgPrimary)"))
         // The primary Send action must invert with the appearance instead of
         // disappearing into the dark composer canvas.

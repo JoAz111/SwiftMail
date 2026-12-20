@@ -14,7 +14,7 @@ extension MailStore {
         AppSignposts.openDocument()
         navigationRevision &+= 1
         presentOpenedThread(thread, updateSelection: true)
-        if !isTutorialMode, let accountID = visibleAccountID, projectedThread(id: thread.id)?.isUnread == true {
+        if let accountID = visibleAccountID, projectedThread(id: thread.id)?.isUnread == true {
             pendingRead = ThreadMutationKey(accountID: accountID, threadID: thread.id)
         }
     }
@@ -52,12 +52,6 @@ extension MailStore {
         // the reading pane can still resolve them by id.
         openedExternalThread = threads.contains { $0.id == thread.id } ? nil : thread
         hideReplyCard()
-        if isTutorialMode {
-            openedThreadLoadToken &+= 1
-            openedMessages = tutorialMessages[thread.id] ?? []
-            openedAttachments = [:]
-            return
-        }
         if let cached = cachedMessages(for: thread.id) {
             openedMessages = cached
             openedAttachments = Dictionary(uniqueKeysWithValues: cached.compactMap { message in
@@ -78,9 +72,6 @@ extension MailStore {
     /// synthesize a thread from untrusted notification payload fields.
     @MainActor
     func openNotificationThread(accountID: Account.ID, threadID: MailThread.ID) async -> Bool {
-        // A system notification must not replace the isolated tutorial
-        // mailbox or close its active editor/overlay mid-step.
-        guard !isTutorialMode else { return false }
         notificationOpenToken &+= 1
         let requestToken = notificationOpenToken
         let startingNavigationRevision = navigationRevision

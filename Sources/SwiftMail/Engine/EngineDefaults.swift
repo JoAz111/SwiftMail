@@ -288,12 +288,6 @@ extension SwiftMailEngine {
     func snooze(threadID: String, until: Int64) async throws {}
     func parseSnoozeDate(_ input: String) async throws -> SnoozeOption? { nil }
 
-    func completeTutorial(choices: [String: String]) async throws {
-        for (key, value) in choices.sorted(by: { $0.key < $1.key }) {
-            try await setMetaValue(key: key, value: value)
-        }
-        try await setMetaValue(key: "onboarding_completed", value: "1")
-    }
     func aiSettings() async throws -> AISettings {
         AISettings(classificationEnabled: false, summariesEnabled: false)
     }

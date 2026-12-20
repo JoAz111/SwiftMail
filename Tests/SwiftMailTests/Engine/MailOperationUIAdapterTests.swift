@@ -1613,26 +1613,6 @@ private func draftOperationTailCount(in store: MailStore) -> Int? {
 }
 
 @MainActor
-@Test func tutorialActionsNeverReachTheInjectedExecutor() async {
-    let executor = UIRecordingExecutor()
-    let store = MailStore(engine: PreviewSwiftMailEngine(), operations: executor)
-    store.handleActiveAccountChange(id: "account-a", email: "a@example.com")
-    store.startTutorial()
-    store.archiveSelected()
-    store.tutorialAddIncomingEmail()
-    _ = store.snoozeSelected(until: 1_800_000_000)
-    _ = await store.saveDraft(DraftSaveRequest(
-        draftID: "tutorial-draft",
-        mode: .compose,
-        threadID: nil,
-        replyToRFCMessageID: nil,
-        to: [], cc: [], bcc: [], subject: "", bodyHTML: ""
-    )).value
-    _ = await store.deleteDraft(id: "tutorial-draft").value
-    #expect(await executor.recordedCalls().isEmpty)
-}
-
-@MainActor
 @Test func mailboxPresentationMutatesBeforeBlockedExecutorReturns() async throws {
     let executor = BlockingUIExecutor()
     let store = MailStore(engine: PreviewSwiftMailEngine(), operations: executor)

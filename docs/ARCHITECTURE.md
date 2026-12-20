@@ -8,7 +8,7 @@ Open [Package.swift](../Package.swift) in Xcode or run the scripts below from th
 
 | Location | Responsibility |
 | --- | --- |
-| [Sources/SwiftMail](../Sources/SwiftMail) | Mac executable. Mail, Calendar, accounts, onboarding and settings each keep their state and views together. |
+| [Sources/SwiftMail](../Sources/SwiftMail) | Mac executable. Mail, Calendar, accounts and settings each keep their state and views together. |
 | [Sources/MailFormats](../Sources/MailFormats) | Foundation-only target for message headers, content IDs, Base64URL, calendar invitations and RSVP. Declarations shared with the app use Swift’s [package access](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0386-package-access-modifier.md). |
 | [Packaging](../Packaging) | App icon, Info.plist and entitlements. Runtime resources live with the app target. |
 | [Tests](../Tests) | UI test project, reference images, sample avatars and the existing Swift test suites. The sample data stays out of the release bundle. |
@@ -52,7 +52,7 @@ See the [sync architecture and implementation checkpoints](engineering/sync-plan
 - `Sources/SwiftMail/App` constructs the process-wide dependency graph, owns the scene,
   and provides deterministic UI-test seams.
 - AppKit owns the mailbox table, split view and mailbox buttons. SwiftUI hosts them in
-  `ContentView` alongside the reader, settings, onboarding and editor surfaces.
+  `ContentView` alongside the reader, settings, account setup and editor surfaces.
 - `App` owns window state, keyboard routing and navigation. `Design` holds shared controls, avatars, typography and colors.
 - `Mail` groups the [inbox and its bounded page cache](engineering/thread-list-paging.md), reader, editor, outbox and other mailbox features. The HTML and WebKit pipeline lives under `Mail/Reader/HTML`.
 - `Calendar` owns its schedule, editing and timeline. `Accounts` owns sign-in and token storage.
@@ -112,7 +112,7 @@ loader in a view.
   become a general-purpose mail export path.
 - `Engine/Intelligence` coordinates optional on-device analysis and persistence. Intelligence is
   advisory. The renderer and operation executor keep their own validation rules.
-- `SettingsStore.finishOnboarding` saves preferences and the completion flag in a single local transaction before opening the mailbox.
+- If there are no accounts, SwiftMail opens account setup. Google and Microsoft request mail and calendar together by default. Existing accounts keep their saved permissions.
 
 ## Data and event flow
 

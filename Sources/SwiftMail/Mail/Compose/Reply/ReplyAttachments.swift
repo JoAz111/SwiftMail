@@ -84,7 +84,7 @@ extension ReplyCardView {
     func discard() {
         guard !isSending else { return }
         guard let accountID = activeAccountID, let draftID = activeDraftKey else {
-            closeReplyCardForDiscard()
+            store.hideReplyCard()
             return
         }
         let identity = activeDraftIdentity
@@ -93,22 +93,12 @@ extension ReplyCardView {
         attachments = []
         bodyHTML = seededBodyHTML
         seedRecipients()
-        closeReplyCardForDiscard()
+        store.hideReplyCard()
         _ = DraftEditorLifecycleOrchestrator.cleanupDiscardStaging(
             identity: identity,
             after: localBoundary
         ) {
             await store.discardOutgoingDraftStaging(accountID: accountID, draftID: draftID)
-        }
-    }
-
-    private func closeReplyCardForDiscard() {
-        if store.isTutorialMode {
-            // Discard is equivalent to Escape during the walkthrough: rewind
-            // to the instruction that can reopen the editor.
-            store.tutorialCancelEditor()
-        } else {
-            store.hideReplyCard()
         }
     }
 }

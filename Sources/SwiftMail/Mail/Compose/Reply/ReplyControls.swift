@@ -111,13 +111,11 @@ extension ReplyCardView {
             .accessibilityValue(showRecipients ? "Expanded" : "Collapsed")
             .accessibilityHint(showRecipients ? "Hide recipient fields" : "Show To, Cc, and Bcc fields")
             Spacer()
-            if !store.isTutorialMode {
-                Button { store.hideReplyCard() } label: {
-                    Image(systemName: "chevron.down").frame(width: 26, height: 26)
-                }
-                .buttonStyle(MailButtonStyle(.icon)).foregroundStyle(AppPalette.textMuted)
-                .help("Collapse reply (Esc)").accessibilityLabel("Collapse reply")
+            Button { store.hideReplyCard() } label: {
+                Image(systemName: "chevron.down").frame(width: 26, height: 26)
             }
+            .buttonStyle(MailButtonStyle(.icon)).foregroundStyle(AppPalette.textMuted)
+            .help("Collapse reply (Esc)").accessibilityLabel("Collapse reply")
         }
         .padding(.horizontal, 18)
         .frame(height: 40)

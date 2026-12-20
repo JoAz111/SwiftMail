@@ -2748,15 +2748,6 @@ struct NativePersistenceTests {
         ])
     }
 
-    @Test func onboardingCompletionPersistsChoicesTogetherAndKeepsAccountMetadataSeparate() throws {
-        let controller = try MailPersistenceController(inMemory: true)
-        try controller.setMetaValue(accountID: "acct-1", key: "onboarding_completed", value: "0")
-        try controller.completeTutorial(choices: ["onboarding_goal": "protect", "ai_summaries_enabled": "1"])
-        #expect(try controller.metaValue(accountID: "", key: "onboarding_completed") == "1")
-        #expect(try controller.metaValue(accountID: "", key: "onboarding_goal") == "protect")
-        #expect(try controller.metaValue(accountID: "", key: "ai_summaries_enabled") == "1")
-        #expect(try controller.metaValue(accountID: "acct-1", key: "onboarding_completed") == "0")
-    }
     @Test func domainAvatarCacheStoresPositiveAndNegativeResults() throws {
         let controller = try MailPersistenceController(inMemory: true)
         let image = Data(repeating: 0x42, count: 128)

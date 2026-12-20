@@ -79,37 +79,6 @@ extension SettingsStore {
         }
     }
 
-    func finishOnboarding(choices: [String: String]) async throws {
-        try await engine.completeTutorial(choices: choices)
-        applyOnboardingChoices(choices)
-        onboardingCompleted = true
-        onboardingLoaded = true
-        lastError = nil
-    }
-
-    private func applyOnboardingChoices(_ choices: [String: String]) {
-        if let classificationPreference = choices["ai_classification_enabled"] {
-            ai.classificationEnabled = classificationPreference == "1"
-        }
-        if let summaryPreference = choices["ai_summaries_enabled"] {
-            ai.summariesEnabled = summaryPreference == "1"
-        }
-        if let mode = choices["split_inbox_mode"].flatMap(SplitInboxMode.init(rawValue:)) {
-            splitInbox.mode = mode
-        }
-    }
-
-    func resetOnboarding() async {
-        onboardingCompleted = false
-        onboardingLoaded = true
-        do {
-            try await engine.setMetaValue(key: "onboarding_completed", value: "0")
-            lastError = nil
-        } catch {
-            lastError = "Failed to reset onboarding"
-        }
-    }
-
     @discardableResult
     func exportDiagnostics() async -> URL? {
         guard !diagnosticsExportBusy else { return nil }

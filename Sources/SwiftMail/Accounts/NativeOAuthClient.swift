@@ -72,7 +72,7 @@ actor NativeOAuthClient {
         #if SWIFTMAIL_WINDOW_SAMPLE
         throw NativeOAuthClientError.accountUnavailable
         #else
-        let grant = try access ?? GoogleMailboxAccess(clientID: resolvedClientID())
+        let grant = try access ?? GoogleMailboxAccess(clientID: resolvedClientID(), calendarAccess: true)
         guard grant.isValid else { throw NativeOAuthClientError.missingClientID }
         if grant.isMicrosoft {
             let request = Self.microsoftRequest(grant)
