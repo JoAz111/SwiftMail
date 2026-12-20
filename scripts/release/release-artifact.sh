@@ -6,6 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=release-lib.sh
 source "$ROOT/scripts/release/release-lib.sh"
+source "$ROOT/scripts/release/updates.sh"
 
 VERSION="${1:-}"
 OUTPUT_DIR="${2:-$ROOT/.build/releases}"
@@ -50,7 +51,8 @@ OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-SWIFT_SCRATCH_PATH="$WORK_DIR/swift-build" \
+unset SWIFTMAIL_UPDATE_PUBLIC_KEY
+SWIFTMAIL_DISTRIBUTION=1 SWIFT_SCRATCH_PATH="$WORK_DIR/swift-build" \
   CONFIGURATION=release SIGN_IDENTITY= MARKETING_VERSION="$VERSION" BUILD_VERSION="$BUILD_VERSION" \
   "$ROOT/scripts/package-app.sh"
 APP_PATH="$ROOT/.build/SwiftMail.app"
@@ -62,5 +64,9 @@ verify_release_app_launch "$APP_PATH"
 DMG_PATH="$(create_release_dmg "$APP_PATH" "$VERSION" "$OUTPUT_DIR" "$WORK_DIR")"
 notarize_staple_and_verify_dmg "$DMG_PATH"
 verify_release_dmg_app_launch "$DMG_PATH" "$WORK_DIR"
+artifact="$(sparkle_artifact "$WORK_DIR/swift-build")"
+make_update_feed "$artifact/bin" \
+  "$DMG_PATH" "$VERSION" "$WORK_DIR/feed" --account app.swiftmail.mac
+cp "$WORK_DIR/feed/appcast.xml" "$OUTPUT_DIR/appcast.xml"
 
 printf '%s\n' "$DMG_PATH"

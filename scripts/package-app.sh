@@ -41,6 +41,10 @@ SWIFT_BUILD_SYSTEM="${SWIFT_BUILD_SYSTEM:-swift}"
 SWIFT_TOOLCHAIN_ARGS=()
 SWIFT_SCRATCH_PATH="${SWIFT_SCRATCH_PATH:-}"
 SWIFT_SCRATCH_ARGS=()
+if [[ "${SWIFTMAIL_DISTRIBUTION:-}" == 1 ]]; then
+  [[ "$CONFIGURATION" == release && "$SWIFT_BUILD_SYSTEM" == swift && "${SWIFTMAIL_BUILD_WINDOW_SAMPLE:-}" != 1 ]] || exit 64
+  SWIFT_SCRATCH_ARGS+=(--traits SwiftMailUpdates)
+fi
 RESOURCE_BUNDLE_ALLOWLIST="$ROOT/scripts/release/production-resource-bundles.txt"
 
 if [[ -n "$SWIFT_SCRATCH_PATH" ]]; then
@@ -166,6 +170,11 @@ for icon_key in CFBundleIconFile CFBundleIconName; do
 done
 rm -rf "$ICON_WORK_DIR"
 cp "$ROOT/LICENSE" "$APP_PATH/Contents/Resources/LICENSE"
+if [[ "${SWIFTMAIL_DISTRIBUTION:-}" == 1 ]]; then
+  source "$ROOT/scripts/release/updates.sh"
+  artifact="$(sparkle_artifact "${SWIFT_SCRATCH_PATH:-$ROOT/.build}")"
+  embed_updater "$APP_PATH" "$artifact"
+fi
 find "$APP_PATH/Contents/Resources" -type f ! -perm -111 -exec chmod 0644 {} +
 if [[ "$CONFIGURATION" == "release" ]]; then
   "$ROOT/scripts/release/audit-release-privacy.sh" "$APP_PATH"

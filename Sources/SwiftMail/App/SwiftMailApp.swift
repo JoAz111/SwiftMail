@@ -18,6 +18,9 @@ import SwiftUI
 struct SwiftMailApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
+    #if SwiftMailUpdates
+    @StateObject private var updates = SwiftMailUpdater()
+    #endif
     @State private var runtimeResult: Result<SwiftMailRuntime, Error>?
     @State private var startup: Task<(SwiftMailRuntime, LaunchSnapshot?), Error>?
 
@@ -159,7 +162,12 @@ struct SwiftMailApp: App {
             Group {
                 switch runtimeResult {
                 case nil:
-                    Color.clear.task { await finishStartup() }
+                    Color.clear.task {
+                        await finishStartup()
+                        #if SwiftMailUpdates
+                        updates.start()
+                        #endif
+                    }
                 case .success(let runtime):
                     let engine = runtime.engine
                     if let store, let auth, let settings, let intelligence,
@@ -279,6 +287,9 @@ struct SwiftMailApp: App {
         }
         .commands {
             SwiftMailAboutCommands()
+            #if SwiftMailUpdates
+            UpdateCommands(updates: updates)
+            #endif
 
             let canNavigate = auth?.isSignedIn == true
                 && ui.overlay == .none && !ui.showSettings
@@ -342,6 +353,9 @@ struct SwiftMailApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             SwiftMailAboutCommands()
+            #if SwiftMailUpdates
+            UpdateCommands(updates: updates)
+            #endif
         }
     }
 

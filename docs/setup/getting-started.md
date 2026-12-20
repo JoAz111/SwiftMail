@@ -71,6 +71,8 @@ The [offscreen checks](../engineering/benchmarks.md) use sample data. Live provi
 
 ## Update SwiftMail
 
-Quit the app, run `git pull --ff-only` in the source folder and repeat the [optimized build](#build-your-personal-copy). Keep the same signing identity. Builds that use `app.swiftmail.mac` share the same local store. Run one copy at a time.
+**GitHub releases** include **SwiftMail → Check for Updates…**. Automatic checks contact GitHub and can be turned off in the same menu. SwiftMail asks before installing an update. See [how releases are signed](../engineering/releases.md).
+
+**Personal builds** stay under your control. Quit the app, run `git pull --ff-only` in the source folder and repeat the [optimized build](#build-your-personal-copy). Keep the same signing identity. Builds that use `app.swiftmail.mac` share the same local store. Run one copy at a time.
 
 Keep the local store intact if an upgrade fails or work is still pending. It may contain your only copy of an unsent draft.

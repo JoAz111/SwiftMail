@@ -147,6 +147,16 @@ sign_app_bundle() {
     signing_entitlements="$generated_entitlements"
   fi
 
+  local framework="$app_path/Contents/Frameworks/Sparkle.framework"
+  if [[ -d "$framework" ]]; then
+    local version="$framework/Versions/B"
+    codesign_release_item "$version/XPCServices/Installer.xpc" || return
+    codesign_release_item "$version/XPCServices/Downloader.xpc" --preserve-metadata=entitlements || return
+    codesign_release_item "$version/Autoupdate" || return
+    codesign_release_item "$version/Updater.app" || return
+    codesign_release_item "$framework" || return
+  fi
+
   local signing_status=0
   codesign_release_item "$app_path" --entitlements "$signing_entitlements" \
     || signing_status=$?

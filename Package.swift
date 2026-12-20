@@ -28,6 +28,7 @@ let package = Package(
     products: [
         .executable(name: clientTarget, targets: [clientTarget])
     ],
+    traits: ["SwiftMailUpdates"],
     dependencies: [
         .package(url: "https://github.com/Infomaniak/swift-rich-html-editor", from: "3.0.0"),
         .package(url: "https://github.com/google/google-api-objectivec-client-for-rest.git", from: "3.5.0"),
@@ -37,6 +38,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "MailFormats"),
+        .binaryTarget(
+            name: "Sparkle",
+            url: "https://github.com/sparkle-project/Sparkle/releases/download/2.11.0/Sparkle-for-Swift-Package-Manager.zip",
+            checksum: "f5328479d1cc4474e22ee872b4bba05f1db736490aedf9edfa50cf07f98a6c15"
+        ),
         .executableTarget(
             name: clientTarget,
             dependencies: [
@@ -46,11 +52,16 @@ let package = Package(
                 .product(name: "GTMAppAuth", package: "GTMAppAuth"),
                 .product(name: "AppAuth", package: "AppAuth-iOS"),
                 .product(name: "SwiftSoup", package: "SwiftSoup"),
+                .target(name: "Sparkle", condition: .when(traits: ["SwiftMailUpdates"])),
             ],
             path: "Sources/SwiftMail",
             exclude: goldenBuild ? [] : ["Preview/Scenarios"],
             resources: [.process("Resources")],
-            swiftSettings: appSwiftSettings
+            swiftSettings: appSwiftSettings,
+            linkerSettings: [
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"],
+                             .when(traits: ["SwiftMailUpdates"]))
+            ]
         ),
         .testTarget(
             name: "SwiftMailTests",

@@ -70,8 +70,8 @@ Press <kbd>⌘</kbd> <kbd>2</kbd> to see work and personal calendars together. D
 You’ll need an **Apple silicon Mac running macOS 26 or later** and Xcode. SwiftMail is free and open source. You build it on your Mac.
 
 1. [Build SwiftMail and try the sample inbox](docs/setup/getting-started.md). Explore the app before connecting an account.
-2. [Connect Gmail](docs/setup/google-setup.md) with your own Google Cloud project. Add [Google Calendar](docs/setup/google-setup.md#connect-calendar) whenever you’re ready.
-3. [Connect Outlook or Microsoft 365](docs/setup/microsoft-setup.md) with your Microsoft Entra application ID. Outlook support is experimental.
+2. In **Add an account**, choose [Google](docs/setup/google-setup.md) or [Microsoft](docs/setup/microsoft-setup.md) and paste your own app’s client ID. Outlook support is experimental.
+3. Sign in once for Mail and Calendar. Turn off the calendar option if you only want mail. Press **⌘2** to see your week.
 
 Remote images load by default. To choose which messages can load them, turn off **Settings → General → Load remote images**. [More about your mail and privacy](docs/setup/getting-started.md#protect-your-mail).
 

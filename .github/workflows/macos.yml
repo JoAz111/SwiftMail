@@ -29,16 +29,8 @@ jobs:
           xcrun metal --version || xcodebuild -downloadComponent metalToolchain
           bash scripts/check-source-limits.sh
 
-      - name: Build and audit the release app
+      - name: Build SwiftMail and verify launch and signed updates
         run: |
           swift package --force-resolved-versions resolve
-          CONFIGURATION=release bash scripts/package-app.sh
+          bash scripts/release/tests/verify-update.sh
           git diff --exit-code -- Package.resolved
-
-      - name: Verify the local app bundle
-        run: |
-          app=.build/SwiftMail.app
-          test "$(lipo -archs "$app/Contents/MacOS/SwiftMail")" = arm64
-          codesign --force --sign - --timestamp=none "$app"
-          codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/SwiftMail" --verify-release-launch
