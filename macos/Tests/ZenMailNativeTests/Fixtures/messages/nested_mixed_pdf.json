@@ -1,0 +1,38 @@
+{
+  "id": "msg-pdf",
+  "threadId": "thread-pdf",
+  "internalDate": "1718110800000",
+  "payload": {
+    "mimeType": "multipart/mixed",
+    "headers": [
+      { "name": "Message-ID", "value": "<pdf@example.test>" },
+      { "name": "From", "value": "Billing <billing@example.test>" },
+      { "name": "To", "value": "AP <ap@example.test>" },
+      { "name": "Subject", "value": "Invoice" },
+      { "name": "Date", "value": "Tue, 11 Jun 2024 12:20:00 +0000" }
+    ],
+    "parts": [
+      {
+        "mimeType": "multipart/alternative",
+        "parts": [
+          {
+            "mimeType": "text/plain",
+            "body": { "size": 17, "data": "SW52b2ljZSBhdHRhY2hlZC4" }
+          },
+          {
+            "mimeType": "text/html",
+            "body": { "size": 24, "data": "PHA-SW52b2ljZSBhdHRhY2hlZC48L3A-" }
+          }
+        ]
+      },
+      {
+        "mimeType": "application/pdf",
+        "filename": "invoice.pdf",
+        "body": {
+          "attachmentId": "att-pdf-1",
+          "size": 2048
+        }
+      }
+    ]
+  }
+}

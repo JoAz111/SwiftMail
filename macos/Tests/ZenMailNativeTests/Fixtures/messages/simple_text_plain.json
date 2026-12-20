@@ -1,0 +1,19 @@
+{
+  "id": "msg-simple",
+  "threadId": "thread-simple",
+  "internalDate": "1718103600000",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      { "name": "Message-ID", "value": "simple-1@example.test" },
+      { "name": "From", "value": "Ada Lovelace <ada@example.test>" },
+      { "name": "To", "value": "Grace Hopper <grace@example.test>" },
+      { "name": "Subject", "value": "Plain hello" },
+      { "name": "Date", "value": "Tue, 11 Jun 2024 11:00:00 +0000" }
+    ],
+    "body": {
+      "size": 24,
+      "data": "SGVsbG8gJiB3ZWxjb21lCkxpbmUgdHdv"
+    }
+  }
+}

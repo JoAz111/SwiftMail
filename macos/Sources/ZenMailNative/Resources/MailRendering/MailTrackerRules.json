@@ -1,0 +1,50 @@
+[
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]pixel[/._?=&-]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]pixel$", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]track[/._?=&-]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]track$", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]tracking[/._?=&-]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]tracking$", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]beacon[/._?=&-]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]beacon$", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]analytics[/._?=&-]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://.*[/._?=&-]analytics$", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://([a-z0-9-]+[.])*sendgrid[.]net[:/]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  },
+  {
+    "trigger": { "url-filter": "^https?://t[.]sidekickopen[0-9]+[.]com[:/]", "resource-type": ["image"] },
+    "action": { "type": "block" }
+  }
+]

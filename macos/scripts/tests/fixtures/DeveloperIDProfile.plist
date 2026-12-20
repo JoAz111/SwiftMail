@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Entitlements</key>
+	<dict>
+		<key>com.apple.application-identifier</key>
+		<string>ABCDE12345.app.zenmail.native</string>
+		<key>com.apple.developer.team-identifier</key>
+		<string>ABCDE12345</string>
+		<key>com.apple.developer.usernotifications.communication</key>
+		<true/>
+	</dict>
+	<key>ExpirationDate</key>
+	<date>2044-07-24T00:00:00Z</date>
+	<key>Platform</key>
+	<array>
+		<string>OSX</string>
+	</array>
+	<key>ProvisionsAllDevices</key>
+	<true/>
+	<key>TeamIdentifier</key>
+	<array>
+		<string>ABCDE12345</string>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Google Inc//Google Calendar 70.9054//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:google-request@example.test
+SEQUENCE:2
+DTSTAMP:20260201T120000Z
+DTSTART;TZID=America/New_York:20260308T013000
+DTEND;TZID=America/New_York:20260308T033000
+SUMMARY:Roadmap\, phase 2
+LOCATION:Room\; East
+DESCRIPTION:Line one\nLine two that is intentionally long and
+ folded safely
+ORGANIZER;CN=Ada Lovelace:mailto:ada@example.test
+ATTENDEE;CN=Jordan;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:jordan@example.test
+END:VEVENT
+END:VCALENDAR

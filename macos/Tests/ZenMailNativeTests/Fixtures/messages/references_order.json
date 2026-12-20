@@ -1,0 +1,19 @@
+{
+  "id": "msg-refs",
+  "threadId": "thread-refs",
+  "internalDate": "1718262000000",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      { "name": "Message-ID", "value": "<refs@example.test>" },
+      { "name": "References", "value": "<first@example.test> second@example.test <third@example.test>" },
+      { "name": "From", "value": "Refs <refs@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Refs" }
+    ],
+    "body": {
+      "size": 4,
+      "data": "UmVmcw"
+    }
+  }
+}

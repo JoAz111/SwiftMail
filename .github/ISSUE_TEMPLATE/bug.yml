@@ -1,0 +1,37 @@
+name: Bug Report
+description: Something isn't working right
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: Description
+      description: What's happening? What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to Reproduce
+      description: Numbered steps so we can reproduce it.
+      placeholder: |
+        1. Go to ...
+        2. Click on ...
+        3. See the error
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: macOS Version
+      placeholder: e.g. macOS 26
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: SwiftMail version or commit
+      placeholder: e.g. a short commit hash
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs / Diagnostics
+      description: Share only redacted excerpts. Omit message content, email addresses, tokens and full diagnostics archives.
+      render: shell

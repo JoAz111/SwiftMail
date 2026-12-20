@@ -1,0 +1,18 @@
+{
+  "id": "msg-b64",
+  "threadId": "thread-b64",
+  "internalDate": "1718254800000",
+  "payload": {
+    "mimeType": "text/html",
+    "headers": [
+      { "name": "Message-ID", "value": "<b64@example.test>" },
+      { "name": "From", "value": "Codec <codec@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Base64url" }
+    ],
+    "body": {
+      "size": 18,
+      "data": "PHA-VVJMIHNhZmU_ICsvPC9wPg"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "msg-case",
+  "threadId": "thread-case",
+  "internalDate": "1718265600000",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      { "name": "message-id", "value": "case@example.test" },
+      { "name": "FROM", "value": "Case <case@example.test>" },
+      { "name": "to", "value": "Reader <reader@example.test>" },
+      { "name": "sUbJeCt", "value": "Case headers" }
+    ],
+    "body": {
+      "size": 4,
+      "data": "Q2FzZQ"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "msg-empty",
+  "threadId": "thread-empty",
+  "internalDate": "1718258400000",
+  "payload": {
+    "mimeType": "multipart/mixed",
+    "headers": [
+      { "name": "Message-ID", "value": "<empty@example.test>" },
+      { "name": "From", "value": "Empty <empty@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Empty" }
+    ],
+    "parts": []
+  }
+}

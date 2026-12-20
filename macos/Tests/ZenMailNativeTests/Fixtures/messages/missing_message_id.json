@@ -1,0 +1,17 @@
+{
+  "id": "msg-missing",
+  "threadId": "thread-missing",
+  "internalDate": "1718251200000",
+  "payload": {
+    "mimeType": "text/plain",
+    "headers": [
+      { "name": "From", "value": "No ID <noid@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Missing id" }
+    ],
+    "body": {
+      "size": 11,
+      "data": "Tm8gaWQgaGVyZQ"
+    }
+  }
+}

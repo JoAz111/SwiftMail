@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 348 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Workflow / Active mail" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M331 1H17C8.16344 1 1 8.16344 1 17V69C1 77.8366 8.16344 85 17 85H331C339.837 85 347 77.8366 347 69V17C347 8.16344 339.837 1 331 1Z" fill="#F5F5F2" stroke="#8F8F94" stroke-width="1.5"/>
+<path id="Vector_2" d="M30 58C38.2843 58 45 51.2843 45 43C45 34.7157 38.2843 28 30 28C21.7157 28 15 34.7157 15 43C15 51.2843 21.7157 58 30 58Z" fill="#252527"/>
+<path id="Vector_3" d="M200 28H66C63.7909 28 62 29.7909 62 32C62 34.2091 63.7909 36 66 36H200C202.209 36 204 34.2091 204 32C204 29.7909 202.209 28 200 28Z" fill="#2A2A2C"/>
+<path id="Vector_4" d="M171 48H65C63.3431 48 62 49.3431 62 51C62 52.6569 63.3431 54 65 54H171C172.657 54 174 52.6569 174 51C174 49.3431 172.657 48 171 48Z" fill="#A7A7AA"/>
+<path id="Vector_5" d="M296 43H322" stroke="#4B4B4F" stroke-width="3" stroke-linecap="round"/>
+</g>
+<defs>
+<clipPath id="clip0_0_4">
+<rect width="348" height="86" fill="white"/>
+</clipPath>
+</defs>
+</svg>

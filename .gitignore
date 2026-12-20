@@ -1,0 +1,46 @@
+# Local credentials and developer settings
+.env
+.env.*
+!.env.example
+.google-client-id
+client_secret*.json
+credentials*.json
+GoogleService-Info.plist
+*.p8
+*.p12
+*.key
+*.pem
+*.provisionprofile
+*.mobileprovision
+*.cer
+
+# Xcode, SwiftPM and local tooling
+.DS_Store
+.build
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+com.apple.DeveloperTools/
+.codex/
+.claude/
+.zed/
+.superpowers/
+.worktrees/
+
+# Mail caches, diagnostics and packaging output
+*.sqlite*
+*.db
+*.db-*
+*.eml
+*.mbox
+*.log
+*.app
+*.dSYM
+*.dmg
+*.zip
+*.xcarchive
+test-emails/
+test-results/
+macos/PreviewAssets/

@@ -1,0 +1,614 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		019F5B7A0000000000000001 /* ZenMailNativeUITestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019F5B7A0000000000000002 /* ZenMailNativeUITestHost.swift */; };
+		082DB18FA91614371E9F4F56 /* ZenMailNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E546CFA7227CD3069EF9DD51 /* ZenMailNativeApp.swift */; };
+		202F438798B4A56E3E1F9392 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FEFCE6C23B3F7DCA76858D0 /* Appearance.swift */; };
+		366341A04B10983A991E4107 /* AvatarColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5D83CA37E3846072B92E10 /* AvatarColor.swift */; };
+		3CF597D654EE42F5531D3308 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDEF5253A3BAC7ADF66777D9 /* SignInView.swift */; };
+		45F913C683DAE2DC047F8981 /* AuthenticationServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F11A202F2140B5C545F015D0 /* AuthenticationServices.framework */; };
+		465D7567CB0F30AEAEEC3257 /* MailStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2466509949A92A2A34EC75EF /* MailStore.swift */; };
+		48C48A0117F92A7A79FE35F3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84AAC078F4DF109725EEBACF /* SettingsView.swift */; };
+		4E64FA320D6F701400B72E3A /* KeyRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13F11B2EE0A6AED70627F54A /* KeyRouter.swift */; };
+		55ED7F8309DE69FC498D96D9 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD99FB575E05855CEB7AC05 /* SidebarView.swift */; };
+		592038F4D212A966586DBF4D /* ThreadGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C45D78987D8742B08DBB1D56 /* ThreadGrouping.swift */; };
+		62EF425E1E05E62D6E204580 /* ReadingPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9024492308D5F8D8BF31D89F /* ReadingPaneView.swift */; };
+		6B57E0B36C86131484E08627 /* SettingsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA5DF2644E54404F92398223 /* SettingsModels.swift */; };
+		6BC4528DA5EB90AA771D2F77 /* ZenMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BBD8C28882FE7BD8398F94 /* ZenMetrics.swift */; };
+		6CEFBDE8C70CD69BC86F5168 /* InboxZeroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB62EDB94C7A966136A8A45A /* InboxZeroView.swift */; };
+		6EF7A58A6FA13BB633EE29D5 /* EmailBodyWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E45A82A8905C9C2B0B5C17 /* EmailBodyWebView.swift */; };
+		7D5F38131B3FFC4B8C524FDC /* ZenMailEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E52BF725EF449F942107D86 /* ZenMailEngine.swift */; };
+		820A520026CE9F472B705FF6 /* AccountDropdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 737094F2C84338DE499ABDCF /* AccountDropdown.swift */; };
+		865FF725AB27A0A0CF15294C /* Overlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155D0C3729454EA970A1878F /* Overlays.swift */; };
+		8693366B6ECB0BBAD76938D3 /* AuthState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA1104BB7670D911106AF6A3 /* AuthState.swift */; };
+		8828CFF518FD4F08CCE3D839 /* OAuthPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 261150DC595FC8DBC7C14A02 /* OAuthPresenter.swift */; };
+		888BC05F3E2786A479D78BBA /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86B5D548DB1546854FCC89C5 /* WebKit.framework */; };
+		8DEC64FB0A03AE19BDB407A3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4652FEA767BAB756C3BAF35F /* ContentView.swift */; };
+		8F39D17334476BDE85024961 /* ZenType.swift in Sources */ = {isa = PBXBuildFile; fileRef = A922C38F17FF2C8E4E306F15 /* ZenType.swift */; };
+		92BD4B38CFA6D82DE2153A45 /* ZenMailNativeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0931CD51D57CE7FDE3DD2093 /* ZenMailNativeUITests.swift */; };
+		A1F8A6D9541E3CFBD7AEC1EF /* PreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E5BE1B563DF8400ED45E306 /* PreviewData.swift */; };
+		B058AB750DCC25E485E012B8 /* MailModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D53CD8DE82A9B856B629BF /* MailModels.swift */; };
+		B544998A5F72EF9868120180 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 998EB126A7F9EF8C90CBF933 /* SettingsStore.swift */; };
+		BCB77097C48AE178F3D782EC /* CategoryStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12CA96EC50CF977E781E0430 /* CategoryStyle.swift */; };
+		C904361F5CE7937EF6AAD848 /* CategoryTabsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423DDBFD90ADF983F44AA6E4 /* CategoryTabsView.swift */; };
+		DBA65F97ECDBECF0C7DB93CF /* Collection+Safe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDBB204B0644520BB4375A48 /* Collection+Safe.swift */; };
+		E4FB5ED56797604EE54ACC09 /* EmailHTMLDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1873E99EB91B27E6EE8D41F /* EmailHTMLDocument.swift */; };
+		EBA0D9A210A8CCE7F8787EA4 /* ZenPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A19D11257EC3F93249F127 /* ZenPalette.swift */; };
+		F173BE8DD4877D8EF832D2C6 /* SenderAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AB0FC4FD1790F3AA9C610F /* SenderAvatar.swift */; };
+		F30A8D02DE67F200F8A16FAA /* SidebarGlassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31FBD34823DD0CD45E5D3B53 /* SidebarGlassView.swift */; };
+		F51DFA92A761EB7C23A04298 /* ThreadListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AEDA7D1156A08F945DFD769 /* ThreadListView.swift */; };
+		F56A320785DEDEF619E2EA5C /* AppUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45390268B24E271E727790C4 /* AppUI.swift */; };
+		F7F5AC681F8727ED0BF6A2FD /* WebKitWarmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCF093C41A853073DE3C855 /* WebKitWarmer.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E016DC665D5CFD742A051830 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DAD4C8A368C59AFB491613E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 918AE6284A195E68DA730BAC;
+			remoteInfo = ZenMailNativeUITestHost;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		019F5B7A0000000000000002 /* ZenMailNativeUITestHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenMailNativeUITestHost.swift; sourceTree = "<group>"; };
+		0931CD51D57CE7FDE3DD2093 /* ZenMailNativeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenMailNativeUITests.swift; sourceTree = "<group>"; };
+		12AB0FC4FD1790F3AA9C610F /* SenderAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SenderAvatar.swift; sourceTree = "<group>"; };
+		12CA96EC50CF977E781E0430 /* CategoryStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryStyle.swift; sourceTree = "<group>"; };
+		13F11B2EE0A6AED70627F54A /* KeyRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyRouter.swift; sourceTree = "<group>"; };
+		155D0C3729454EA970A1878F /* Overlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Overlays.swift; sourceTree = "<group>"; };
+		18A19D11257EC3F93249F127 /* ZenPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenPalette.swift; sourceTree = "<group>"; };
+		2466509949A92A2A34EC75EF /* MailStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailStore.swift; sourceTree = "<group>"; };
+		24BBD8C28882FE7BD8398F94 /* ZenMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenMetrics.swift; sourceTree = "<group>"; };
+		261150DC595FC8DBC7C14A02 /* OAuthPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OAuthPresenter.swift; sourceTree = "<group>"; };
+		2AEDA7D1156A08F945DFD769 /* ThreadListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadListView.swift; sourceTree = "<group>"; };
+		31FBD34823DD0CD45E5D3B53 /* SidebarGlassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarGlassView.swift; sourceTree = "<group>"; };
+		423DDBFD90ADF983F44AA6E4 /* CategoryTabsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryTabsView.swift; sourceTree = "<group>"; };
+		45390268B24E271E727790C4 /* AppUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUI.swift; sourceTree = "<group>"; };
+		4652FEA767BAB756C3BAF35F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		4E5BE1B563DF8400ED45E306 /* PreviewData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewData.swift; sourceTree = "<group>"; };
+		68E45A82A8905C9C2B0B5C17 /* EmailBodyWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailBodyWebView.swift; sourceTree = "<group>"; };
+		6AD99FB575E05855CEB7AC05 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		6FEFCE6C23B3F7DCA76858D0 /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
+		737094F2C84338DE499ABDCF /* AccountDropdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDropdown.swift; sourceTree = "<group>"; };
+		84AAC078F4DF109725EEBACF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		86B5D548DB1546854FCC89C5 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		8E52BF725EF449F942107D86 /* ZenMailEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenMailEngine.swift; sourceTree = "<group>"; };
+		9024492308D5F8D8BF31D89F /* ReadingPaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingPaneView.swift; sourceTree = "<group>"; };
+		998EB126A7F9EF8C90CBF933 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		9B172DEF2862F3C452498FFB /* ZenMailNativeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZenMailNativeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9CCF093C41A853073DE3C855 /* WebKitWarmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebKitWarmer.swift; sourceTree = "<group>"; };
+		A922C38F17FF2C8E4E306F15 /* ZenType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenType.swift; sourceTree = "<group>"; };
+		AB5D83CA37E3846072B92E10 /* AvatarColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarColor.swift; sourceTree = "<group>"; };
+		AEFF8B294F45A28E20DAD00D /* ZenMailNativeUITestHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZenMailNativeUITestHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDBB204B0644520BB4375A48 /* Collection+Safe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Collection+Safe.swift"; sourceTree = "<group>"; };
+		C45D78987D8742B08DBB1D56 /* ThreadGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadGrouping.swift; sourceTree = "<group>"; };
+		CDEF5253A3BAC7ADF66777D9 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
+		D1873E99EB91B27E6EE8D41F /* EmailHTMLDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailHTMLDocument.swift; sourceTree = "<group>"; };
+		D4D53CD8DE82A9B856B629BF /* MailModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailModels.swift; sourceTree = "<group>"; };
+		E546CFA7227CD3069EF9DD51 /* ZenMailNativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZenMailNativeApp.swift; sourceTree = "<group>"; };
+		EA5DF2644E54404F92398223 /* SettingsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsModels.swift; sourceTree = "<group>"; };
+		F11A202F2140B5C545F015D0 /* AuthenticationServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AuthenticationServices.framework; path = System/Library/Frameworks/AuthenticationServices.framework; sourceTree = SDKROOT; };
+		FA1104BB7670D911106AF6A3 /* AuthState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthState.swift; sourceTree = "<group>"; };
+		FB62EDB94C7A966136A8A45A /* InboxZeroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxZeroView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0610D9B54D0C041ACA70C6F9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				45F913C683DAE2DC047F8981 /* AuthenticationServices.framework in Frameworks */,
+				888BC05F3E2786A479D78BBA /* WebKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0557C5DF92062877E6E27923 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AEFF8B294F45A28E20DAD00D /* ZenMailNativeUITestHost.app */,
+				9B172DEF2862F3C452498FFB /* ZenMailNativeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1F0804EB62CDDA0CF6FC3799 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F11A202F2140B5C545F015D0 /* AuthenticationServices.framework */,
+				86B5D548DB1546854FCC89C5 /* WebKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		4A624C583684A0D5FA103ACF /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D4D53CD8DE82A9B856B629BF /* MailModels.swift */,
+				EA5DF2644E54404F92398223 /* SettingsModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		6C627AB67DDCB41F739B86EE /* Stores */ = {
+			isa = PBXGroup;
+			children = (
+				2466509949A92A2A34EC75EF /* MailStore.swift */,
+				998EB126A7F9EF8C90CBF933 /* SettingsStore.swift */,
+			);
+			path = Stores;
+			sourceTree = "<group>";
+		};
+		7DDE0039DE2679F9E15D1EE5 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				6FEFCE6C23B3F7DCA76858D0 /* Appearance.swift */,
+				45390268B24E271E727790C4 /* AppUI.swift */,
+				FA1104BB7670D911106AF6A3 /* AuthState.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+		82C87FD1A3772A3E951D4068 /* ZenMailNative */ = {
+			isa = PBXGroup;
+			children = (
+				A02EFBBA7FBA0E36F4EF5705 /* App */,
+				4A624C583684A0D5FA103ACF /* Models */,
+				8AB8330062D3FC16E97BB077 /* Services */,
+				7DDE0039DE2679F9E15D1EE5 /* State */,
+				6C627AB67DDCB41F739B86EE /* Stores */,
+				8B3F17F9331358EFB9CAE1C8 /* Support */,
+				B3F7D5F66B2F34CDB23914E3 /* Views */,
+			);
+			name = ZenMailNative;
+			path = Sources/ZenMailNative;
+			sourceTree = "<group>";
+		};
+		8AB8330062D3FC16E97BB077 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				261150DC595FC8DBC7C14A02 /* OAuthPresenter.swift */,
+				8E52BF725EF449F942107D86 /* ZenMailEngine.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		8B3F17F9331358EFB9CAE1C8 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				AB5D83CA37E3846072B92E10 /* AvatarColor.swift */,
+				12CA96EC50CF977E781E0430 /* CategoryStyle.swift */,
+				BDBB204B0644520BB4375A48 /* Collection+Safe.swift */,
+				D1873E99EB91B27E6EE8D41F /* EmailHTMLDocument.swift */,
+				13F11B2EE0A6AED70627F54A /* KeyRouter.swift */,
+				4E5BE1B563DF8400ED45E306 /* PreviewData.swift */,
+				C45D78987D8742B08DBB1D56 /* ThreadGrouping.swift */,
+				9CCF093C41A853073DE3C855 /* WebKitWarmer.swift */,
+				24BBD8C28882FE7BD8398F94 /* ZenMetrics.swift */,
+				18A19D11257EC3F93249F127 /* ZenPalette.swift */,
+				A922C38F17FF2C8E4E306F15 /* ZenType.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		A02EFBBA7FBA0E36F4EF5705 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				019F5B7A0000000000000002 /* ZenMailNativeUITestHost.swift */,
+				E546CFA7227CD3069EF9DD51 /* ZenMailNativeApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A725B499CB1DB534918BA25A = {
+			isa = PBXGroup;
+			children = (
+				82C87FD1A3772A3E951D4068 /* ZenMailNative */,
+				F611A28E01CE2CE8A3EA2027 /* ZenMailNativeTests */,
+				1F0804EB62CDDA0CF6FC3799 /* Frameworks */,
+				0557C5DF92062877E6E27923 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B3F7D5F66B2F34CDB23914E3 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				737094F2C84338DE499ABDCF /* AccountDropdown.swift */,
+				423DDBFD90ADF983F44AA6E4 /* CategoryTabsView.swift */,
+				4652FEA767BAB756C3BAF35F /* ContentView.swift */,
+				68E45A82A8905C9C2B0B5C17 /* EmailBodyWebView.swift */,
+				FB62EDB94C7A966136A8A45A /* InboxZeroView.swift */,
+				155D0C3729454EA970A1878F /* Overlays.swift */,
+				9024492308D5F8D8BF31D89F /* ReadingPaneView.swift */,
+				12AB0FC4FD1790F3AA9C610F /* SenderAvatar.swift */,
+				84AAC078F4DF109725EEBACF /* SettingsView.swift */,
+				31FBD34823DD0CD45E5D3B53 /* SidebarGlassView.swift */,
+				6AD99FB575E05855CEB7AC05 /* SidebarView.swift */,
+				CDEF5253A3BAC7ADF66777D9 /* SignInView.swift */,
+				2AEDA7D1156A08F945DFD769 /* ThreadListView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		F611A28E01CE2CE8A3EA2027 /* ZenMailNativeTests */ = {
+			isa = PBXGroup;
+			children = (
+				0931CD51D57CE7FDE3DD2093 /* ZenMailNativeUITests.swift */,
+			);
+			name = ZenMailNativeUITests;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		918AE6284A195E68DA730BAC /* ZenMailNativeUITestHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B835FCC83FB3BD7720C784C /* Build configuration list for PBXNativeTarget "ZenMailNativeUITestHost" */;
+			buildPhases = (
+				A13A39342045522612A1A85D /* Sources */,
+				0610D9B54D0C041ACA70C6F9 /* Frameworks */,
+				019F5C010000000000000001 /* Package production app */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ZenMailNativeUITestHost;
+			packageProductDependencies = (
+			);
+			productName = ZenMailNativeUITestHost;
+			productReference = AEFF8B294F45A28E20DAD00D /* ZenMailNativeUITestHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EEDC98B4FA98B109AFF1B625 /* ZenMailNativeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F825B5547B92C467A4727DC8 /* Build configuration list for PBXNativeTarget "ZenMailNativeUITests" */;
+			buildPhases = (
+				A7F60ABF1193FC08EA795B78 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C9A10A847CDCBC463BFA799 /* PBXTargetDependency */,
+			);
+			name = ZenMailNativeUITests;
+			packageProductDependencies = (
+			);
+			productName = ZenMailNativeUITests;
+			productReference = 9B172DEF2862F3C452498FFB /* ZenMailNativeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DAD4C8A368C59AFB491613E1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					918AE6284A195E68DA730BAC = {
+						ProvisioningStyle = Manual;
+					};
+					EEDC98B4FA98B109AFF1B625 = {
+						TestTargetID = 918AE6284A195E68DA730BAC;
+					};
+				};
+			};
+			buildConfigurationList = 66EEDDC9DAF63AEC8A3835D5 /* Build configuration list for PBXProject "ZenMailNativeUITests" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A725B499CB1DB534918BA25A;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0557C5DF92062877E6E27923 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				918AE6284A195E68DA730BAC /* ZenMailNativeUITestHost */,
+				EEDC98B4FA98B109AFF1B625 /* ZenMailNativeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		019F5C010000000000000001 /* Package production app */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Package production app";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/scripts/package-ui-test-app.sh\" \"$TARGET_BUILD_DIR/$WRAPPER_NAME\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A13A39342045522612A1A85D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				019F5B7A0000000000000001 /* ZenMailNativeUITestHost.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A7F60ABF1193FC08EA795B78 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				92BD4B38CFA6D82DE2153A45 /* ZenMailNativeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4C9A10A847CDCBC463BFA799 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 918AE6284A195E68DA730BAC /* ZenMailNativeUITestHost */;
+			targetProxy = E016DC665D5CFD742A051830 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		53225A085A322477A4DFCE77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXECUTABLE_NAME = ZenMailNative;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.zenmail.native.uitesthost;
+				PRODUCT_NAME = ZenMailNativeUITestHost;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UI_TEST_PREVIEW";
+			};
+			name = Release;
+		};
+		5B670BB9523B769745CBB34F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		63B3118F66428E15CC188C41 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.zenmail.native.uitests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = ZenMailNativeUITestHost;
+			};
+			name = Debug;
+		};
+		86B415FBCD56473F5F6B9BDA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.zenmail.native.uitests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = ZenMailNativeUITestHost;
+			};
+			name = Release;
+		};
+		A2D499DC2C5053135B00922A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F5D0C3974A8CB5AAC1915B64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXECUTABLE_NAME = ZenMailNative;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.zenmail.native.uitesthost;
+				PRODUCT_NAME = ZenMailNativeUITestHost;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) UI_TEST_PREVIEW";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		66EEDDC9DAF63AEC8A3835D5 /* Build configuration list for PBXProject "ZenMailNativeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B670BB9523B769745CBB34F /* Debug */,
+				A2D499DC2C5053135B00922A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8B835FCC83FB3BD7720C784C /* Build configuration list for PBXNativeTarget "ZenMailNativeUITestHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F5D0C3974A8CB5AAC1915B64 /* Debug */,
+				53225A085A322477A4DFCE77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F825B5547B92C467A4727DC8 /* Build configuration list for PBXNativeTarget "ZenMailNativeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				63B3118F66428E15CC188C41 /* Debug */,
+				86B415FBCD56473F5F6B9BDA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = DAD4C8A368C59AFB491613E1 /* Project object */;
+}

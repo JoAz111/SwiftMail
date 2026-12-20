@@ -1,0 +1,45 @@
+{
+  "id": "msg-inline",
+  "threadId": "thread-inline",
+  "internalDate": "1718114400000",
+  "payload": {
+    "mimeType": "multipart/related",
+    "headers": [
+      { "name": "Message-ID", "value": "<inline@example.test>" },
+      { "name": "From", "value": "Charts <charts@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Chart" },
+      { "name": "Date", "value": "Tue, 11 Jun 2024 13:20:00 +0000" }
+    ],
+    "parts": [
+      {
+        "mimeType": "text/html",
+        "body": { "size": 44, "data": "PHA-PGltZyBzcmM9ImNpZDpjaGFydC0xQGV4YW1wbGUudGVzdCI-PGltZyBzcmM9ImNpZDpsb2dvLW5vLWZpbGVAZXhhbXBsZS50ZXN0Ij48L3A-" }
+      },
+      {
+        "mimeType": "image/png",
+        "filename": "chart.png",
+        "headers": [
+          { "name": "Content-ID", "value": "<chart-1@example.test>" },
+          { "name": "Content-Disposition", "value": "inline; filename=\"chart.png\"" }
+        ],
+        "body": {
+          "attachmentId": "img-1",
+          "size": 512
+        }
+      },
+      {
+        "mimeType": "image/png",
+        "filename": "",
+        "headers": [
+          { "name": "Content-ID", "value": "<logo-no-file@example.test>" },
+          { "name": "Content-Disposition", "value": "inline" }
+        ],
+        "body": {
+          "attachmentId": "img-2",
+          "size": 256
+        }
+      }
+    ]
+  }
+}

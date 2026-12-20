@@ -1,0 +1,25 @@
+{
+  "id": "msg-alt",
+  "threadId": "thread-alt",
+  "internalDate": "1718107200000",
+  "payload": {
+    "mimeType": "multipart/alternative",
+    "headers": [
+      { "name": "Message-ID", "value": "<alt@example.test>" },
+      { "name": "From", "value": "Sender <sender@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Alternative" },
+      { "name": "Date", "value": "Tue, 11 Jun 2024 11:20:00 +0000" }
+    ],
+    "parts": [
+      {
+        "mimeType": "text/plain",
+        "body": { "size": 10, "data": "SGVsbG8gcGxhaW4" }
+      },
+      {
+        "mimeType": "text/html",
+        "body": { "size": 36, "data": "PHA-SGVsbG8gPHN0cm9uZz5IVE1MPC9zdHJvbmc-PC9wPg" }
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "msg-forward",
+  "threadId": "thread-forward",
+  "internalDate": "1718118000000",
+  "payload": {
+    "mimeType": "multipart/mixed",
+    "headers": [
+      { "name": "Message-ID", "value": "<forward@example.test>" },
+      { "name": "In-Reply-To", "value": "parent@example.test" },
+      { "name": "References", "value": "<root@example.test> <parent@example.test>" },
+      { "name": "From", "value": "Forwarder <forwarder@example.test>" },
+      { "name": "To", "value": "Reader <reader@example.test>" },
+      { "name": "Subject", "value": "Fwd: nested" },
+      { "name": "Date", "value": "Tue, 11 Jun 2024 14:20:00 +0000" }
+    ],
+    "parts": [
+      {
+        "mimeType": "multipart/mixed",
+        "parts": [
+          {
+            "mimeType": "message/rfc822",
+            "parts": [
+              {
+                "mimeType": "multipart/alternative",
+                "parts": [
+                  {
+                    "mimeType": "text/plain",
+                    "body": { "size": 14, "data": "Rm9yd2FyZGVkIGJvZHk" }
+                  },
+                  {
+                    "mimeType": "text/html",
+                    "body": { "size": 21, "data": "PHA-Rm9yd2FyZGVkIGJvZHk8L3A-" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
