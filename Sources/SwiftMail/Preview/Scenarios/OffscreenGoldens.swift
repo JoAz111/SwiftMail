@@ -31,6 +31,7 @@ enum OffscreenGoldens {
                 try await OfflineSyncJourney.run(folder: output)
                 try await OfflineGraphJourney.run(folder: output)
                 try await OfflineOutlookJourney.run(folder: output)
+                try await OfflineActionJourney.run(folder: output)
                 if CommandLine.arguments[2] == "sync" { return }
             }
             if CommandLine.arguments[2] == "window-check" {

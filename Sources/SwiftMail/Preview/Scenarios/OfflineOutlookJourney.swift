@@ -2,6 +2,7 @@
 
 #if SWIFTMAIL_GOLDENS && DEBUG
 import Foundation
+import Synchronization
 
 enum OfflineOutlookJourney {
     typealias Failure = OffscreenGoldens.Failure
@@ -23,16 +24,23 @@ enum OfflineOutlookJourney {
         guard reader.count == 1, try db.threadHasCompleteLocalContent(accountID: account.id, threadID: "chat"),
               try db.searchThreadProjection(accountID: account.id, query: "Outlook", limit: 20).count == 1
         else { throw Failure("Outlook reader or local search failed") }
+        let payload = NativeUserActionPayload(threadID: "chat", messageIDs: ["letter"], until: nil)
+        _ = try db.stageMailboxIntent(accountID: account.id, kind: .archive, dedupeKey: "archive-chat",
+                                      payload: payload, operationRequestID: UUID())
         let queue = NativeActionQueue(persistence: db, serviceFactory: { _ in graph })
-        try await queue.enqueueAndRun(kind: .archive, targetID: "chat", dedupeKey: "archive-chat",
-                                     payload: .init(threadID: "chat", messageIDs: ["letter"], until: nil),
-                                     account: account)
+        try await queue.drainReadyActionsOrThrow(account: account)
+        guard try db.activeActionCount(accountID: account.id) == 1 else { throw Failure("Lost a move after timeout") }
         let reopened = try MailPersistenceController(storeURL: url)
+        let retry = NativeActionQueue(persistence: reopened, serviceFactory: { _ in graph },
+                                      now: { Date().addingTimeInterval(60) })
+        try await retry.drainReadyActionsOrThrow(account: account)
         _ = try await GraphMailJob(graph: graph, db: reopened, emit: { _ in }).run()
-        guard await service.archived, try reopened.threadProjection(accountID: account.id, mailbox: .inbox).isEmpty,
-              try reopened.threadExists(accountID: account.id, threadID: "chat") else {
-            throw Failure("Moving a message erased the conversation")
+        guard await service.moves == 1, try reopened.activeActionCount(accountID: account.id) == 0,
+              try reopened.threadProjection(accountID: account.id, mailbox: .inbox).isEmpty,
+              try reopened.threadLabels(accountID: account.id, threadID: "chat")?.contains("STARRED") == true else {
+            throw Failure("A retried move duplicated, deleted the conversation or lost its remote flag")
         }
+        try await recover(graph, store: reopened, url: url)
         let send = NativeSendService(persistence: reopened, gmailServiceFactory: { _ in graph },
             attachmentStagingStore: OutgoingAttachmentStagingStore(rootURL: folder))
         let outgoing = OutgoingEmail(to: ["person@example.test"], subject: "Synthetic reply", bodyHTML: "<p>Hello</p>")
@@ -42,6 +50,41 @@ enum OfflineOutlookJourney {
         }
         print("Outlook E2E matched folder sync, cached search, HTML hydration, archive, relaunch and MIME send.")
     }
+
+    private static func recover(_ graph: MicrosoftGraph, store: MailPersistenceController, url: URL) async throws {
+        let id = graph.account.id
+        let updates = Mutex<[Int]>([])
+        let pass = GraphMailJob(graph: graph, db: store) { event in
+            if event.kind == .emailUpdated { updates.withLock { $0.append(event.changedThreadIDs.count) } }
+        }
+        try await pass.run()
+        guard updates.withLock({ $0 == [22] }), try await pass.run() else {
+            throw Failure("Expected a single update for the page and a resumable Outlook reset")
+        }
+        do {
+            try await pass.run()
+            throw Failure("Expected an interrupted Outlook reset")
+        } catch ProviderSyncError.throttled {}
+        let db = try MailPersistenceController(storeURL: url)
+        guard try db.threadProjection(accountID: id, mailbox: .inbox).count == 22 else {
+            throw Failure("An incomplete baseline erased cached mail")
+        }
+        let resumed = GraphMailJob(graph: graph, db: db, emit: { _ in })
+        guard try await resumed.run(), try await !resumed.run(),
+              try db.threadExists(accountID: id, threadID: "old0"),
+              try db.threadProjection(accountID: id, mailbox: .inbox).map(\.id) == ["fresh"] else {
+            throw Failure("Outlook reset lost a move, retained ghosts or stalled new mail")
+        }
+        let restarted = try MailPersistenceController(storeURL: url)
+        let notices = Mutex<[String]>([])
+        let replay = NativeMailSyncEngine(persistence: restarted, serviceFactory: { _ in graph }) { event in
+            if event.kind == .newMail, let thread = event.threadID { notices.withLock { $0.append(thread) } }
+        }
+        try await replay.replayPendingNotices(accountID: id)
+        guard notices.withLock({ $0 == ["fresh"] }) else { throw Failure("Lost or duplicated an Outlook alert") }
+        print("Outlook E2E recovered an expired delta across restart, repaired 22 conversations and replayed one alert.")
+    }
+
     private static func mixedAccounts(_ graph: MicrosoftGraph, service: OutlookFixture,
                                       db: MailPersistenceController, folder: URL) async throws {
         let google = OfflineCalendarJourney.accounts[0]
@@ -54,6 +97,9 @@ enum OfflineOutlookJourney {
         await scheduler.start(accountsProvider: { [graph.account, google] }) { item in
             if item.isMicrosoft {
                 _ = try await pass.run()
+            } else if await service.firstGooglePass() {
+                // A second pass must run before the stalled Outlook request returns.
+                await scheduler.enqueue(item.id)
             } else {
                 try await worker.sync(account: item)
                 await service.googleFinished()
@@ -71,10 +117,18 @@ enum OfflineOutlookJourney {
 
 private actor OutlookFixture: GmailHTTPTransport {
     typealias Object = MicrosoftGraph.Object
-    private(set) var archived = false
+    private(set) var moves = 0
+    private var expired = false
+    private var interrupted = false
+    private var googleStarted = false
     private(set) var sent = 0
     private var gmailReady = false
     private(set) var overlap = false
+
+    func firstGooglePass() -> Bool {
+        defer { googleStarted = true }
+        return !googleStarted
+    }
 
     func googleFinished() { gmailReady = true }
 
@@ -89,16 +143,7 @@ private actor OutlookFixture: GmailHTTPTransport {
                 for _ in 0..<200 where !gmailReady { try await Task.sleep(for: .milliseconds(10)) }
                 overlap = gmailReady
             }
-            let next = "https://graph.microsoft.com" + path + "?state=1"
-            var values = [Object]()
-            if path.contains("/inbox/") {
-                if request.url.query == "state=1" {
-                    values = [["id": "letter", "@removed": ["reason": "deleted"]]]
-                } else {
-                    values = [["id": "letter", "conversationId": "chat", "isRead": false]]
-                }
-            }
-            return try json(["value": values, "@odata.deltaLink": next])
+            return try delta(request.url)
         }
         switch (request.method, path) {
         case ("GET", "/v1.0/me/messages"):
@@ -110,8 +155,8 @@ private actor OutlookFixture: GmailHTTPTransport {
         case ("POST", "/v1.0/me/messages/letter/move"):
             guard let body = request.body, let query = try JSONSerialization.jsonObject(with: body) as? Object,
                   query["destinationId"] as? String == "archive" else { throw ScheduleError.invalid }
-            archived = true
-            return try json(message())
+            moves += 1
+            throw URLError(.networkConnectionLost)
         case ("POST", "/v1.0/me/messages"):
             guard let data = request.body, let bytes = Data(base64Encoded: data),
                   String(decoding: bytes, as: UTF8.self).contains("person@example.test") else {
@@ -127,6 +172,51 @@ private actor OutlookFixture: GmailHTTPTransport {
         }
     }
 
+    private func delta(_ url: URL) throws -> GmailHTTPResponse {
+        let link = "https://graph.microsoft.com" + url.path + "?state="
+        func page(_ values: [Object], _ state: String) throws -> GmailHTTPResponse {
+            try json(["value": values, "@odata.deltaLink": link + state])
+        }
+        guard url.path.contains("/inbox/") else { return try page([], "1") }
+        switch url.query {
+        case "state=1":
+            return try page([["id": "letter", "@removed": ["reason": "deleted"]]], "2")
+        case "state=2":
+            return try page((0..<22).map { ["id": "old\($0)", "conversationId": "old\($0)", "isRead": true] }, "3")
+        case "state=3":
+            expired = true
+            return try json(["error": ["code": "SyncStateNotFound"]], status: 400)
+        case "state=4" where !interrupted:
+            interrupted = true
+            return try json([:], status: 503)
+        case "state=4":
+            return try page([], "5")
+        case "state=5":
+            return try page([["id": "fresh", "conversationId": "fresh", "isRead": false]], "6")
+        case "state=6":
+            return try page([], "6")
+        default:
+            if expired { return try json(["value": [], "@odata.nextLink": link + "4"]) }
+            return try page([["id": "letter", "conversationId": "chat", "isRead": false]], "1")
+        }
+    }
+
+    private func conversation(_ url: String) throws -> [Object] {
+        let items = URLComponents(string: url)?.queryItems
+        guard let filter = items?.first(where: { $0.name == "$filter" })?.value,
+              let thread = filter.split(separator: "'").dropFirst().first.map(String.init) else {
+            throw ScheduleError.invalid
+        }
+        if thread == "chat" { return [message()] }
+        if expired && thread.hasPrefix("old") && thread != "old0" { return [] }
+        var row = message()
+        row["id"] = thread
+        row["conversationId"] = thread
+        row["parentFolderId"] = expired && thread == "old0" ? "archive" : "inbox"
+        row["isRead"] = thread != "fresh"
+        return [row]
+    }
+
     private func batch(_ request: GmailHTTPRequest) throws -> GmailHTTPResponse {
         guard let body = request.body, let data = try JSONSerialization.jsonObject(with: body) as? Object,
               let calls = data["requests"] as? [Object], !calls.isEmpty else { throw ScheduleError.invalid }
@@ -134,7 +224,7 @@ private actor OutlookFixture: GmailHTTPTransport {
         for call in calls.reversed() {
             guard let url = call["url"] as? String, let id = call["id"] as? String else { throw ScheduleError.invalid }
             let folder = URL(string: url)!.lastPathComponent
-            let payload: Object = url.contains("/mailFolders/") ? ["id": folder] : ["value": [message()]]
+            let payload: Object = url.contains("/mailFolders/") ? ["id": folder] : ["value": try conversation(url)]
             responses.append(["id": id, "status": 200, "body": payload])
         }
         return try json(["responses": responses])
@@ -142,15 +232,16 @@ private actor OutlookFixture: GmailHTTPTransport {
 
     private func message(outgoing: Bool = false) -> Object {
         ["id": outgoing ? "outgoing" : "letter", "conversationId": outgoing ? "reply" : "chat",
-         "parentFolderId": outgoing ? "sentitems" : (archived ? "archive" : "inbox"),
+         "parentFolderId": outgoing ? "sentitems" : (moves > 0 ? "archive" : "inbox"),
+         "flag": ["flagStatus": moves > 0 ? "flagged" : "notFlagged"],
          "isRead": outgoing, "isDraft": false, "subject": "Outlook synthetic message",
          "bodyPreview": "Hello", "body": ["contentType": "html", "content": "<p>Hello</p>"],
          "receivedDateTime": "2025-01-15T12:00:00Z", "internetMessageId": "<sample@example.test>",
          "from": ["emailAddress": ["address": "person@example.test"]]]
     }
 
-    private func json(_ object: Object) throws -> GmailHTTPResponse {
-        .init(statusCode: 200, headers: [:], body: try JSONSerialization.data(withJSONObject: object))
+    private func json(_ object: Object, status: Int = 200) throws -> GmailHTTPResponse {
+        .init(statusCode: status, headers: [:], body: try JSONSerialization.data(withJSONObject: object))
     }
 }
 #endif
